@@ -6,74 +6,252 @@
     <title>Breiner | Sistema de Gestión Textil Pro</title>
     
     <!-- Ant Design CSS -->
+    <!-- Ant Design CSS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/antd/5.11.1/reset.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/antd/5.11.1/antd.min.js"></script>
     
     <!-- React & Babel -->
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     
+    <!-- Ant Design JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/antd/5.11.1/antd.min.js"></script>
+    
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
     <style>
-        body { background-color: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
-        .app-layout { min-height: 100vh; }
-        .logo { height: 32px; margin: 16px; color: white; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; }
-        .content { margin: 24px 16px; padding: 24px; background: #fff; min-height: 280px; border-radius: 8px; }
-        .ant-table-wrapper { margin-top: 16px; }
-        .stat-card { border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-        .tab-content { padding-top: 20px; }
-        .consumption-val { font-weight: bold; color: #f5222d; }
-        .stock-val { font-weight: bold; color: #52c41a; }
-        .over-limit { color: #ff4d4f !important; font-weight: bold; }
+        :root {
+            --bg-main: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary-green: #1a5d3a;
+            --light-green: #4caf50;
+            --text-dark: #1e293b;
+            --text-muted: #8b98a5;
+            --border-radius-lg: 24px;
+            --border-radius-md: 16px;
+            --border-radius-sm: 8px;
+        }
+        body { background-color: var(--bg-main); font-family: 'Inter', -apple-system, sans-serif; margin: 0; }
+        h1, h2, h3, h4, h5, h6 { font-family: 'Outfit', sans-serif; }
+        
+        /* Layout */
+        .app-layout { height: 100vh; background-color: var(--bg-main); padding: 16px; gap: 24px; }
+        .ant-layout-sider { background: var(--card-bg) !important; border-radius: var(--border-radius-lg); padding: 24px 12px; overflow: hidden; display: flex; flex-direction: column; }
+        .ant-layout-content { background: transparent !important; }
+        
+        /* Logo & Menu */
+        .logo { color: var(--text-dark); font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; margin-bottom: 32px; padding: 0 12px; }
+        .ant-menu-light { background: transparent; border: none !important; }
+        .ant-menu-item { border-radius: 12px !important; margin-bottom: 8px !important; font-weight: 500; color: var(--text-muted) !important; height: 48px !important; line-height: 48px !important; display: flex; align-items: center; }
+        .ant-menu-item-selected { background-color: #e8f5e9 !important; color: var(--primary-green) !important; font-weight: 600; border-right: 4px solid var(--primary-green); }
+        .ant-menu-item i { stroke-width: 2.5px; }
+        
+        /* Header */
+        .top-header { background: transparent !important; padding: 0 !important; display: flex; justify-content: space-between; align-items: center; height: auto; line-height: normal; margin-bottom: 24px; }
+        .search-bar { background: var(--card-bg); border-radius: 99px; padding: 12px 24px; display: flex; align-items: center; gap: 12px; width: 350px; border: 1px solid #e2e8f0; }
+        .search-bar input { border: none; outline: none; background: transparent; width: 100%; font-family: 'Inter', sans-serif; font-size: 0.95rem; }
+        .header-actions { display: flex; align-items: center; gap: 16px; }
+        .icon-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--card-bg); display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #e2e8f0; color: var(--text-dark); transition: all 0.2s; }
+        .icon-btn:hover { background: #f8fafc; }
+        .user-profile { display: flex; align-items: center; gap: 12px; background: var(--card-bg); padding: 6px 20px 6px 6px; border-radius: 99px; border: 1px solid #e2e8f0; cursor: pointer; }
+        
+        /* Cards */
+        .d-card { background: var(--card-bg); border-radius: var(--border-radius-lg); padding: 24px; display: flex; flex-direction: column; justify-content: space-between; height: 100%; border: 1px solid #f1f5f9; box-shadow: 0 4px 20px rgba(0,0,0,0.015); }
+        .d-card.primary { background: var(--primary-green); color: white; border: none; }
+        .d-card.dark { background: #0f172a; color: white; border: none; }
+        
+        /* Typography Helpers */
+        .text-title { font-size: 1.7rem; font-weight: 700; margin-bottom: 6px; color: var(--text-dark); }
+        .text-subtitle { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 32px; }
+        .stat-value { font-size: 3rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin: 12px 0; line-height: 1; }
+        .stat-label { font-size: 1rem; font-weight: 500; }
+        .stat-trend { font-size: 0.8rem; display: flex; align-items: center; gap: 4px; background: #f8fafc; padding: 4px 10px; border-radius: 99px; display: inline-flex; }
+        .primary .stat-value, .primary .stat-label, .primary .text-title { color: white; }
+        .primary .stat-trend { color: #86efac; background: rgba(255,255,255,0.1); }
+        .d-card:not(.primary) .stat-trend { color: var(--text-muted); }
+        
+        /* Specific Components */
+        .circle-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.2); }
+        .d-card:not(.primary) .circle-icon { border-color: #e2e8f0; color: var(--text-dark); }
+        
+        /* Progress Bar Chart Mock */
+        .bar-chart { display: flex; align-items: flex-end; justify-content: space-between; height: 140px; margin-top: 20px; }
+        .bar-col { display: flex; flex-direction: column; align-items: center; gap: 12px; flex: 1; height: 100%; }
+        .bar-track { width: 36px; height: 100%; background: #f1f5f9; border-radius: 99px; position: relative; overflow: hidden; }
+        .bar-fill { position: absolute; bottom: 0; left: 0; width: 100%; border-radius: 99px; transition: height 0.5s ease; }
+        .bar-fill.striped { background: repeating-linear-gradient(45deg, transparent, transparent 5px, #cbd5e1 5px, #cbd5e1 10px); }
+        
+        /* Lists */
+        .task-list { display: flex; flex-direction: column; gap: 20px; }
+        .task-item { display: flex; align-items: center; gap: 16px; }
+        .task-icon { width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        
+        .team-list { display: flex; flex-direction: column; gap: 20px; }
+        .team-item { display: flex; align-items: center; justify-content: space-between; }
+        .team-info { display: flex; align-items: center; gap: 16px; }
+        
+        /* App Promo Card */
+        .promo-card { background: var(--primary-green); border-radius: 20px; padding: 20px; color: white; margin-top: auto; position: relative; overflow: hidden; }
+        .promo-card::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: radial-gradient(circle at top right, rgba(255,255,255,0.1), transparent 70%); pointer-events: none; }
+        
+        /* Antd Overrides for Orders View */
+        .ant-tabs-nav { margin-bottom: 24px !important; }
+        .ant-card { border-radius: var(--border-radius-md) !important; border-color: #f1f5f9 !important; }
+        .ant-btn { border-radius: 8px; }
     </style>
 </head>
 <body>
     <div id="root"></div>
+
+    <script>
+        window.addEventListener('error', function(e) {
+            alert('Error JS: ' + e.message + '\n' + e.filename + ':' + e.lineno);
+        });
+        window.addEventListener('unhandledrejection', function(e) {
+            alert('Error Promesa: ' + e.reason);
+        });
+    </script>
 
     <script type="text/babel">
         const { Layout, Menu, Breadcrumb, theme, Card, Col, Row, Statistic, Table, Button, Tabs, Form, Input, InputNumber, Select, Badge, Tag, Space, Modal, message, Progress } = antd;
         const { Header, Content, Sider } = Layout;
         const { useState, useEffect, useMemo } = React;
 
-        // --- Mock Data ---
-        const INITIAL_MODELS = ['LILI', 'FRANCIA', 'MANGO', 'MANGAS CORTO', 'CORA'];
-        const INITIAL_SIZES = ['SM', 'LXL'];
-        const INITIAL_WORKSHOPS = [
-            { id: 't1', name: 'Confecciones Rápidas', enabled: true },
-            { id: 't2', name: 'Moda al Día', enabled: true },
-            { id: 't3', name: 'Costuras Finas', enabled: false }
-        ];
+        // --- Supabase Client ---
+        const SUPABASE_URL = 'https://veucaiwmgtvigeyehutm.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_rVvGePyy6si9vx_Kdm6ixg_gRQDBJDk';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         function App() {
+            const [activeMenu, setActiveMenu] = useState('1'); // 1=Dashboard, 4=Orders
             const [activeKey, setActiveKey] = useState('1');
             const [orderStatus, setOrderStatus] = useState('DRAFT'); // DRAFT, CONFIRMED, CUT
             
             // Order State
-            const [orderInfo, setOrderInfo] = useState({ number: '293891989', yield: 3.5, length: 8.31 });
+            const initialOrderNumber = (() => {
+                const d = new Date();
+                const pad = n => String(n).padStart(2, '0');
+                return `OC-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+            })();
+            const [orderInfo, setOrderInfo] = useState({ number: initialOrderNumber, yield: 3.5, length: 8.31 });
             const [baseConfig, setBaseConfig] = useState([]); // {model, size, pieces}
             const [orderColors, setOrderColors] = useState([]); // {id, name, stock, layers, detail: []}
             const [assignments, setAssignments] = useState([]); // {workshopId, details: []}
+            
+            // Masters State
+            const [masterModels, setMasterModels] = useState([]);
+            const [masterSizes, setMasterSizes] = useState([]);
+            const [masterWorkshops, setMasterWorkshops] = useState([]);
 
-            // Initialize base config
+            // Inventory State
+            const [inventoryFabrics, setInventoryFabrics] = useState([]);
+            const [inventoryColors, setInventoryColors] = useState([]);
+            
+            // UI Modals State
+            const [isModelModalOpen, setIsModelModalOpen] = useState(false);
+            const [isWorkshopModalOpen, setIsWorkshopModalOpen] = useState(false);
+            const [isColorModalOpen, setIsColorModalOpen] = useState(false);
+            const [newModel, setNewModel] = useState({ name: '', reference_code: '' });
+            const [newWorkshop, setNewWorkshop] = useState({ name: '', phone: '', address: '' });
+            const [newColor, setNewColor] = useState({ fabric_id: '', name: '', hex_code: '#000000', stock_initial_kg: 0 });
+
+            // Tracking State
+            const [trackingOrders, setTrackingOrders] = useState([]);
+            const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
+            const [currentTrack, setCurrentTrack] = useState(null);
+
+            // Loading State
+            const [loadingData, setLoadingData] = useState(true);
+
+            const fetchTracking = async () => {
+                const { data, error } = await supabase
+                    .from('order_taller')
+                    .select(`
+                        id, status, sent_date, expected_return_date, received_date, notes,
+                        cutting_orders ( order_number, date ),
+                        workshops ( name )
+                    `)
+                    .order('created_at', { ascending: false });
+                if (!error) setTrackingOrders(data || []);
+            };
+
+            // Fetch data from Supabase on mount
             useEffect(() => {
+                const fetchData = async () => {
+                    try {
+                        setLoadingData(true);
+                        const [modelsRes, sizesRes, workshopsRes, fabricsRes, colorsRes] = await Promise.all([
+                            supabase.from('models').select('*').order('name'),
+                            supabase.from('sizes').select('*').order('display_order'),
+                            supabase.from('workshops').select('*').order('name'),
+                            supabase.from('fabrics').select('*').order('name'),
+                            supabase.from('colors').select('*').order('name')
+                        ]);
+
+                        if (modelsRes.error) throw modelsRes.error;
+                        if (sizesRes.error) throw sizesRes.error;
+                        if (workshopsRes.error) throw workshopsRes.error;
+                        if (fabricsRes.error) throw fabricsRes.error;
+                        if (colorsRes.error) throw colorsRes.error;
+
+                        setMasterModels(modelsRes.data || []);
+                        setMasterSizes(sizesRes.data || []);
+                        setMasterWorkshops(workshopsRes.data || []);
+                        setInventoryFabrics(fabricsRes.data || []);
+                        setInventoryColors(colorsRes.data || []);
+                        
+                        // Set order colors seed from fetched colors for Draft Orders
+                        if (colorsRes.data && colorsRes.data.length > 0) {
+                            // Automatically select first two colors just as an example if it's draft
+                            const sampleColors = colorsRes.data.slice(0, 2).map(c => ({
+                                id: c.id,
+                                name: c.name,
+                                stock: c.stock_initial_kg, // We will calculate this properly later
+                                layers: 0,
+                                detail: []
+                            }));
+                            setOrderColors(sampleColors);
+                        }
+                        
+                        await fetchTracking();
+
+                    } catch (error) {
+                        console.error("Error fetching data:", error);
+                        message.error("Error cargando los datos de Supabase");
+                    } finally {
+                        setLoadingData(false);
+                    }
+                };
+                fetchData();
+            }, []);
+
+            // Initialize base config only when models and sizes are loaded
+            useEffect(() => {
+                if (masterModels.length === 0 || masterSizes.length === 0) return;
                 const initial = [];
-                INITIAL_MODELS.forEach(m => {
-                    INITIAL_SIZES.forEach(s => {
-                        initial.push({ model: m, size: s, pieces: (m === 'LILI' && s === 'LXL') ? 2 : 1 });
+                masterModels.forEach(m => {
+                    masterSizes.forEach(s => {
+                        initial.push({ model: m.name, size: s.name, pieces: (m.name === 'LILI' && s.name === 'LXL') ? 2 : 1 });
                     });
                 });
                 setBaseConfig(initial);
                 
-                // Seed some colors
-                setOrderColors([
-                    { id: 'c1', name: 'NEGRO', stock: 460.1, layers: 40, detail: JSON.parse(JSON.stringify(initial)) },
-                    { id: 'c2', name: 'CREMA', stock: 373.6, layers: 35, detail: JSON.parse(JSON.stringify(initial)) }
-                ]);
-            }, []);
+                // Actualizar detalle de colores con la configuración base inicial
+                setOrderColors(prev => prev.map(c => ({
+                    ...c,
+                    detail: JSON.parse(JSON.stringify(initial))
+                })));
+            }, [masterModels, masterSizes]);
 
             const totalCutPerCombo = useMemo(() => {
                 const totals = {};
@@ -97,271 +275,787 @@
                 return totals;
             }, [assignments]);
 
-            const handleConfirm = () => {
+            const handleConfirm = async () => {
+                // Here we would insert DRAFT or CONFIRMED state to the DB.
+                // For simplicity of this standalone demo, we just update local state until Finalize.
                 setOrderStatus('CONFIRMED');
-                message.success('Orden confirmada. Inventario comprometido.');
+                message.success('Orden confirmada localmente. Inventario proyectado.');
             };
 
-            const handleFinalize = () => {
-                setOrderStatus('CUT');
-                message.success('Orden finalizada (Estado: CORTADA).');
+            const handleFinalize = async () => {
+                if (assignments.length === 0) {
+                    return message.warning('Debe asignar al menos una pieza a un taller para finalizar.');
+                }
+                
+                setLoadingData(true);
+                try {
+                    // 1. Insert Cutting Order
+                    const { data: orderData, error: orderErr } = await supabase.from('cutting_orders').insert([{
+                        order_number: orderInfo.number,
+                        layout_length: orderInfo.length,
+                        yield_used: orderInfo.yield,
+                        status: 'CUT',
+                        total_pieces: Object.values(totalCutPerCombo).reduce((a,b)=>a+b, 0),
+                        cutting_date: new Date().toISOString()
+                    }]).select();
+                    if (orderErr) throw orderErr;
+                    
+                    const orderId = orderData[0].id;
+
+                    // 2. Insert Assignments
+                    for (const a of assignments) {
+                        const { data: assignData, error: assignErr } = await supabase.from('order_taller').insert([{
+                            order_id: orderId,
+                            workshop_id: a.workshopId,
+                            status: 'PENDING',
+                            sent_date: new Date().toISOString()
+                        }]).select();
+                        if (assignErr) throw assignErr;
+
+                        const assignId = assignData[0].id;
+
+                        // Insert Details (simulated with model_id for now, we map the names back to IDs)
+                        // This requires us to find the actual IDs of the models and sizes
+                        for (const d of a.details) {
+                            if (d.qty > 0) {
+                                const model = masterModels.find(m => m.name === d.model);
+                                const size = masterSizes.find(s => s.name === d.size);
+                                if (model && size) {
+                                    await supabase.from('order_taller_detalle').insert([{
+                                        order_taller_id: assignId,
+                                        model_id: model.id,
+                                        size_id: size.id,
+                                        quantity_assigned: d.qty
+                                    }]);
+                                }
+                            }
+                        }
+                    }
+
+                    message.success('Orden guardada y talleres asignados correctamente.');
+                    setOrderStatus('CUT');
+                    await fetchTracking();
+
+                } catch (err) {
+                    message.error('Error al finalizar orden: ' + err.message);
+                    console.error(err);
+                } finally {
+                    setLoadingData(false);
+                }
             };
 
-            return (
-                <Layout className="app-layout">
-                    <Sider breakpoint="lg" collapsedWidth="0">
-                        <div className="logo">
-                            <i data-lucide="scissors"></i> BREINER
+            const handleSaveModel = async () => {
+                if (!newModel.name) return message.error('El nombre es obligatorio');
+                const { data, error } = await supabase.from('models').insert([{ name: newModel.name, reference_code: newModel.reference_code }]).select();
+                if (error) return message.error('Error al guardar modelo: ' + error.message);
+                setMasterModels([...masterModels, data[0]]);
+                setIsModelModalOpen(false);
+                setNewModel({ name: '', reference_code: '' });
+                message.success('Modelo guardado correctamente');
+            };
+
+            const handleSaveWorkshop = async () => {
+                if (!newWorkshop.name) return message.error('El nombre es obligatorio');
+                const { data, error } = await supabase.from('workshops').insert([{ name: newWorkshop.name, phone: newWorkshop.phone, address: newWorkshop.address, is_enabled: true }]).select();
+                if (error) return message.error('Error al guardar taller: ' + error.message);
+                setMasterWorkshops([...masterWorkshops, data[0]]);
+                setIsWorkshopModalOpen(false);
+                setNewWorkshop({ name: '', phone: '', address: '' });
+                message.success('Taller guardado correctamente');
+            };
+
+            const handleSaveColor = async () => {
+                if (!newColor.name || !newColor.fabric_id) return message.error('Nombre y Tela son obligatorios');
+                const { data, error } = await supabase.from('colors').insert([{ fabric_id: newColor.fabric_id, name: newColor.name, hex_code: newColor.hex_code, stock_initial_kg: newColor.stock_initial_kg }]).select();
+                if (error) return message.error('Error al guardar color: ' + error.message);
+                setInventoryColors([...inventoryColors, data[0]]);
+                setIsColorModalOpen(false);
+                setNewColor({ fabric_id: '', name: '', hex_code: '#000000', stock_initial_kg: 0 });
+                message.success('Color guardado correctamente');
+            };
+
+            const renderDashboard = () => (
+                <div style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
+                    <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                            <h1 className="text-title">Panel de Control</h1>
+                            <p className="text-subtitle">Planifica, prioriza y gestiona las órdenes de corte con facilidad.</p>
                         </div>
-                        <Menu theme="dark" mode="inline" defaultSelectedKeys={['4']} items={[
-                            { key: '1', icon: <i data-lucide="layout-dashboard" style={{width: 16}}></i>, label: 'Dashboard' },
-                            { key: '2', icon: <i data-lucide="database" style={{width: 16}}></i>, label: 'Maestros' },
-                            { key: '3', icon: <i data-lucide="inbox" style={{width: 16}}></i>, label: 'Inventario' },
-                            { key: '4', icon: <i data-lucide="scissors" style={{width: 16}}></i>, label: 'Órdenes de Corte' },
-                            { key: '5', icon: <i data-lucide="bar-chart-3" style={{width: 16}}></i>, label: 'Reportes' },
-                        ]} />
-                    </Sider>
-                    <Layout>
-                        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <Breadcrumb items={[{ title: 'Home' }, { title: 'Órdenes' }, { title: orderInfo.number }]} />
-                            <Space>
-                                <Tag color={orderStatus === 'DRAFT' ? 'blue' : orderStatus === 'CONFIRMED' ? 'green' : 'gold'}>
-                                    {orderStatus}
-                                </Tag>
-                                <Button icon={<i data-lucide="printer" style={{width:14, verticalAlign:'middle'}}></i>}>Imprimir</Button>
-                            </Space>
-                        </Header>
-                        <Content className="content">
-                            <Tabs activeKey={activeKey} onChange={setActiveKey} items={[
-                                {
-                                    key: '1',
-                                    label: '1. Datos y Config Base',
-                                    children: (
-                                        <div className="tab-content">
-                                            <Row gutter={24}>
-                                                <Col span={8}>
-                                                    <Card title="Generales" className="stat-card">
-                                                        <Form layout="vertical">
-                                                            <Form.Item label="Nº de Orden"><Input value={orderInfo.number} disabled={orderStatus !== 'DRAFT'} /></Form.Item>
-                                                            <Form.Item label="Rendimiento (m/kg)"><InputNumber style={{width:'100%'}} value={orderInfo.yield} disabled={orderStatus !== 'DRAFT'} onChange={v => setOrderInfo({...orderInfo, yield: v})} /></Form.Item>
-                                                            <Form.Item label="Largo Trazo (m)"><InputNumber style={{width:'100%'}} value={orderInfo.length} disabled={orderStatus !== 'DRAFT'} onChange={v => setOrderInfo({...orderInfo, length: v})} /></Form.Item>
-                                                        </Form>
-                                                    </Card>
-                                                </Col>
-                                                <Col span={16}>
-                                                    <Card title="Piezas por Capa (Base)" className="stat-card">
-                                                        <Table 
-                                                            dataSource={baseConfig} 
-                                                            pagination={false} 
-                                                            size="small"
-                                                            columns={[
-                                                                { title: 'Modelo', dataIndex: 'model' },
-                                                                { title: 'Talla', dataIndex: 'size' },
-                                                                { 
-                                                                    title: 'Piezas/Capa', 
-                                                                    render: (_, record, idx) => (
-                                                                        <InputNumber 
-                                                                            value={record.pieces} 
-                                                                            disabled={orderStatus !== 'DRAFT'}
-                                                                            onChange={v => {
-                                                                                const newBase = [...baseConfig];
-                                                                                newBase[idx].pieces = v;
-                                                                                setBaseConfig(newBase);
-                                                                                // Sync to colors that aren't personalized yet
-                                                                                const newColors = orderColors.map(c => ({...c, detail: JSON.parse(JSON.stringify(newBase))}));
-                                                                                setOrderColors(newColors);
-                                                                            }} 
-                                                                        />
-                                                                    ) 
-                                                                }
-                                                            ]} 
-                                                        />
-                                                    </Card>
-                                                </Col>
-                                            </Row>
-                                            <div style={{marginTop: 24, textAlign: 'right'}}>
-                                                <Button type="primary" onClick={() => setActiveKey('2')}>Siguiente: Colores <i data-lucide="chevron-right" style={{width:16, marginLeft:8}}></i></Button>
-                                            </div>
-                                        </div>
-                                    )
-                                },
-                                {
-                                    key: '2',
-                                    label: '2. Colores y Tendido',
-                                    children: (
-                                        <div className="tab-content">
-                                            <Card title="Tendido por Color (Personalización habilitada)" className="stat-card">
-                                                <Table 
-                                                    dataSource={orderColors}
-                                                    expandable={{
-                                                        expandedRowRender: (record, idx) => (
-                                                            <div style={{padding: '10px 50px'}}>
-                                                                <h4>Personalización de piezas para {record.name}</h4>
-                                                                <Table 
-                                                                    dataSource={record.detail} 
-                                                                    pagination={false} 
-                                                                    size="small" 
-                                                                    columns={[
-                                                                        { title: 'Modelo', dataIndex: 'model' },
-                                                                        { title: 'Talla', dataIndex: 'size' },
-                                                                        { title: 'Piezas/Capa', render: (_, r, ridx) => (
-                                                                            <InputNumber value={r.pieces} onChange={v => {
-                                                                                const newColors = [...orderColors];
-                                                                                newColors[idx].detail[ridx].pieces = v;
-                                                                                setOrderColors(newColors);
-                                                                            }} />
-                                                                        )}
-                                                                    ]}
-                                                                />
-                                                            </div>
-                                                        )
-                                                    }}
-                                                    columns={[
-                                                        { title: 'Color', dataIndex: 'name', render: (t) => <b>{t}</b> },
-                                                        { title: 'Stock (kg)', dataIndex: 'stock', render: (t) => <span className="stock-val">{t}</span> },
-                                                        { title: 'Capas', render: (_, r, idx) => <InputNumber value={r.layers} onChange={v => {
-                                                            const newColors = [...orderColors];
-                                                            newColors[idx].layers = v;
-                                                            setOrderColors(newColors);
-                                                        }} /> },
-                                                        { 
-                                                            title: 'Consumo (kg)', 
-                                                            render: (_, r) => <span className="consumption-val">{((orderInfo.length * r.layers) / orderInfo.yield).toFixed(2)}</span> 
-                                                        },
-                                                        { 
-                                                            title: 'Saldo Final', 
-                                                            render: (_, r) => {
-                                                                const saldo = (r.stock - ((orderInfo.length * r.layers) / orderInfo.yield)).toFixed(2);
-                                                                return <Tag color={saldo < 0 ? 'red' : 'green'}>{saldo} kg</Tag>
-                                                            }
-                                                        }
-                                                    ]}
-                                                />
-                                            </Card>
-                                            <div style={{marginTop: 24, textAlign: 'right'}}>
-                                                <Button onClick={() => setActiveKey('1')}>Anterior</Button>
-                                                <Button type="primary" style={{marginLeft: 8}} onClick={() => setActiveKey('3')}>Siguiente: Confirmación</Button>
-                                            </div>
-                                        </div>
-                                    )
-                                },
-                                {
-                                    key: '3',
-                                    label: '3. Confirmación y Corte',
-                                    children: (
-                                        <div className="tab-content">
-                                            <Row gutter={24}>
-                                                <Col span={12}>
-                                                    <Card title="Resumen de Totales a Cortar" className="stat-card">
-                                                        <Table 
-                                                            dataSource={Object.entries(totalCutPerCombo).map(([k, v]) => ({ key: k, model: k.split('-')[0], size: k.split('-')[1], total: v }))}
-                                                            pagination={false}
-                                                            size="small"
-                                                            columns={[
-                                                                { title: 'Modelo', dataIndex: 'model' },
-                                                                { title: 'Talla', dataIndex: 'size' },
-                                                                { title: 'Total Piezas', dataIndex: 'total', render: (t) => <b>{t}</b> }
-                                                            ]}
-                                                        />
-                                                    </Card>
-                                                </Col>
-                                                <Col span={12}>
-                                                    <Card title="Acciones de Estado" className="stat-card">
-                                                        <Space direction="vertical" style={{width:'100%'}}>
-                                                            {orderStatus === 'DRAFT' && (
-                                                                <Button type="primary" block size="large" onClick={handleConfirm}>CONFIRMAR CORTE</Button>
-                                                            )}
-                                                            {orderStatus === 'CONFIRMED' && (
-                                                                <Button type="primary" block size="large" style={{background: '#faad14'}} onClick={handleFinalize}>MARCAR COMO CORTADA (Finalizar)</Button>
-                                                            )}
-                                                            {orderStatus === 'CUT' && (
-                                                                <div style={{textAlign:'center'}}>
-                                                                    <Badge status="success" text="Orden Finalizada" />
-                                                                    <p>La orden está lista para asignación a talleres.</p>
-                                                                </div>
-                                                            )}
-                                                        </Space>
-                                                    </Card>
-                                                </Col>
-                                            </Row>
-                                            <div style={{marginTop: 24, textAlign: 'right'}}>
-                                                {orderStatus !== 'DRAFT' && <Button type="primary" onClick={() => setActiveKey('4')}>Ir a Asignación de Talleres <i data-lucide="truck" style={{width:16, marginLeft:8}}></i></Button>}
-                                            </div>
-                                        </div>
-                                    )
-                                },
-                                {
-                                    key: '4',
-                                    label: '4. Asignación a Talleres',
-                                    disabled: orderStatus === 'DRAFT',
-                                    children: (
-                                        <div className="tab-content">
-                                            <Space style={{marginBottom: 16}}>
-                                                <Select 
-                                                    placeholder="Seleccionar Taller" 
-                                                    style={{width: 250}}
-                                                    onChange={(val) => {
-                                                        const workshop = INITIAL_WORKSHOPS.find(w => w.id === val);
-                                                        if (!workshop.enabled) {
-                                                            message.warning('Taller deshabilitado');
-                                                            return;
-                                                        }
-                                                        if (assignments.find(a => a.workshopId === val)) {
-                                                            message.warning('Taller ya agregado');
-                                                            return;
-                                                        }
-                                                        const details = Object.entries(totalCutPerCombo).map(([k, v]) => ({ model: k.split('-')[0], size: k.split('-')[1], qty: 0 }));
-                                                        setAssignments([...assignments, { workshopId: val, name: workshop.name, details }]);
-                                                    }}
-                                                >
-                                                    {INITIAL_WORKSHOPS.map(w => <Select.Option key={w.id} value={w.id} disabled={!w.enabled}>{w.name}</Select.Option>)}
-                                                </Select>
-                                            </Space>
+                        <div style={{display: 'flex', gap: 12}}>
+                            <Button type="primary" shape="round" size="large" style={{background: 'var(--primary-green)', display: 'flex', alignItems: 'center', gap: 8}}><i data-lucide="plus" style={{width: 16}}></i> Nueva Orden</Button>
+                            <Button shape="round" size="large" style={{display: 'flex', alignItems: 'center', gap: 8}}>Importar Datos</Button>
+                        </div>
+                    </div>
 
-                                            {assignments.map((a, aidx) => (
-                                                <Card key={a.workshopId} title={`Asignación: ${a.name}`} extra={<Button type="link" danger onClick={() => setAssignments(assignments.filter((_, i) => i !== aidx))}>Eliminar</Button>} style={{marginBottom: 20}}>
+                    <Row gutter={[24, 24]}>
+                        {/* Top Cards Row */}
+                        <Col xs={24} sm={12} lg={6}>
+                            <div className="d-card primary">
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <span className="stat-label">Órdenes Totales</span>
+                                    <div className="circle-icon"><i data-lucide="arrow-up-right" style={{width:16}}></i></div>
+                                </div>
+                                <div className="stat-value">24</div>
+                                <div className="stat-trend"><i data-lucide="trending-up" style={{width:14}}></i> 5 Incremento del mes pasado</div>
+                            </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                            <div className="d-card">
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <span className="stat-label">Órdenes Cortadas</span>
+                                    <div className="circle-icon"><i data-lucide="arrow-up-right" style={{width:16}}></i></div>
+                                </div>
+                                <div className="stat-value">10</div>
+                                <div className="stat-trend"><i data-lucide="trending-up" style={{width:14}}></i> 6 Incremento del mes pasado</div>
+                            </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                            <div className="d-card">
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <span className="stat-label">En Proceso</span>
+                                    <div className="circle-icon"><i data-lucide="arrow-up-right" style={{width:16}}></i></div>
+                                </div>
+                                <div className="stat-value">12</div>
+                                <div className="stat-trend"><i data-lucide="trending-up" style={{width:14}}></i> 2 Incremento del mes pasado</div>
+                            </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                            <div className="d-card">
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <span className="stat-label">Pendientes</span>
+                                    <div className="circle-icon"><i data-lucide="arrow-up-right" style={{width:16}}></i></div>
+                                </div>
+                                <div className="stat-value">2</div>
+                                <div className="stat-trend">Requieren aprobación</div>
+                            </div>
+                        </Col>
+
+                        {/* Middle Row */}
+                        <Col xs={24} lg={12}>
+                            <div className="d-card">
+                                <h3 className="text-title" style={{fontSize: '1.25rem', marginBottom: 0}}>Consumo de Tela</h3>
+                                <div className="bar-chart">
+                                    {[{day:'L',h:60,c:'var(--primary-green)'}, {day:'M',h:85,c:'var(--light-green)'}, {day:'X',h:100,c:'var(--primary-green)'}, {day:'J',h:40,striped:true}, {day:'V',h:70,striped:true}, {day:'S',h:50,striped:true}].map((b,i) => (
+                                        <div className="bar-col" key={i}>
+                                            {i === 1 && <Tag color="green" style={{position:'absolute', top: -30, borderRadius: 12}}>74%</Tag>}
+                                            <div className="bar-track">
+                                                <div className={`bar-fill ${b.striped ? 'striped' : ''}`} style={{height: `${b.h}%`, background: b.c || 'transparent'}}></div>
+                                            </div>
+                                            <span style={{fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600}}>{b.day}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                            <div className="d-card">
+                                <h3 className="text-title" style={{fontSize: '1.25rem'}}>Próximo Corte</h3>
+                                <div style={{marginTop: 16, display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between'}}>
+                                    <div>
+                                        <h4 style={{fontSize: '1.15rem', marginBottom: 8, fontWeight: 600}}>Producción MANGO LXL</h4>
+                                        <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: 24}}><i data-lucide="clock" style={{width:14, verticalAlign:'middle'}}></i> Hoy: 02:00 pm - 04:00 pm</p>
+                                    </div>
+                                    <Button type="primary" block size="large" style={{background: 'var(--primary-green)', borderRadius: 12, height: 48, fontSize: '1rem', fontWeight: 500}} icon={<i data-lucide="video" style={{width:18}}></i>}> Iniciar Corte</Button>
+                                </div>
+                            </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                            <div className="d-card">
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+                                    <h3 className="text-title" style={{fontSize: '1.25rem', margin:0}}>Últimas Órdenes</h3>
+                                    <Button size="small" shape="round" style={{fontSize: '0.75rem'}}>+ Nueva</Button>
+                                </div>
+                                <div className="task-list">
+                                    {[
+                                        {n: 'Desarrollo API', d: 'Due date: Nov 26, 2024', c: '#3b82f6'},
+                                        {n: 'Flujo de Onboarding', d: 'Due date: Nov 28, 2024', c: '#10b981'},
+                                        {n: 'Construir Dashboard', d: 'Due date: Nov 30, 2024', c: '#8b5cf6'},
+                                        {n: 'Optimizar Carga', d: 'Due date: Dec 5, 2024', c: '#f59e0b'}
+                                    ].map((t,i) => (
+                                        <div className="task-item" key={i}>
+                                            <div className="task-icon" style={{background: `${t.c}15`, color: t.c}}><i data-lucide="aperture" style={{width:18}}></i></div>
+                                            <div>
+                                                <div style={{fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-dark)'}}>{t.n}</div>
+                                                <div style={{fontSize: '0.75rem', color: 'var(--text-muted)'}}>{t.d}</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </Col>
+
+                        {/* Bottom Row */}
+                        <Col xs={24} lg={10}>
+                            <div className="d-card">
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+                                    <h3 className="text-title" style={{fontSize: '1.25rem', margin:0}}>Colaboración de Equipo</h3>
+                                    <Button size="small" shape="round" style={{fontSize: '0.75rem'}}>+ Añadir Miembro</Button>
+                                </div>
+                                <div className="team-list">
+                                    {[
+                                        {n: 'Alexandra Deff', t: 'Trabajando en Repositorio GitHub', s: 'Completado', c: 'green', img: 'https://i.pravatar.cc/150?u=1'},
+                                        {n: 'Edwin Adenike', t: 'Trabajando en Sistema de Autenticación', s: 'En Proceso', c: 'gold', img: 'https://i.pravatar.cc/150?u=2'},
+                                        {n: 'Isaac Oluwatemilorun', t: 'Trabajando en Funcionalidad de Búsqueda', s: 'Pendiente', c: 'red', img: 'https://i.pravatar.cc/150?u=3'},
+                                        {n: 'David Oshodi', t: 'Trabajando en Layout Responsivo', s: 'En Proceso', c: 'gold', img: 'https://i.pravatar.cc/150?u=4'}
+                                    ].map((w,i) => (
+                                        <div className="team-item" key={i}>
+                                            <div className="team-info">
+                                                <img src={w.img} style={{width: 44, height: 44, borderRadius: '50%'}} />
+                                                <div>
+                                                    <div style={{fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-dark)'}}>{w.n}</div>
+                                                    <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>{w.t}</div>
+                                                </div>
+                                            </div>
+                                            <Tag color={w.c} style={{borderRadius: 12, padding: '2px 10px'}}>{w.s}</Tag>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={8}>
+                            <div className="d-card" style={{alignItems: 'center', justifyContent: 'center'}}>
+                                <h3 className="text-title" style={{fontSize: '1.25rem', width:'100%', marginBottom: 32}}>Progreso de Proyectos</h3>
+                                <Progress type="dashboard" percent={41} strokeColor="var(--primary-green)" trailColor="#f1f5f9" width={220} strokeWidth={14} format={(p) => (
+                                    <div style={{display:'flex',flexDirection:'column'}}>
+                                        <span style={{fontSize: '3rem', fontFamily: 'Outfit', fontWeight: 800, color: 'var(--text-dark)'}}>{p}%</span>
+                                        <span style={{fontSize: '0.9rem', color: 'var(--text-muted)'}}>Proyectos Terminados</span>
+                                    </div>
+                                )} />
+                                <div style={{display: 'flex', gap: 20, marginTop: 32, fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500}}>
+                                    <span style={{display:'flex',alignItems:'center',gap:8}}><span style={{width:10,height:10,borderRadius:'50%',background:'var(--primary-green)'}}></span> Completado</span>
+                                    <span style={{display:'flex',alignItems:'center',gap:8}}><span style={{width:10,height:10,borderRadius:'50%',background:'var(--light-green)'}}></span> En Proceso</span>
+                                    <span style={{display:'flex',alignItems:'center',gap:8}}><span style={{width:10,height:10,borderRadius:'50%',background:'#cbd5e1'}}></span> Pendiente</span>
+                                </div>
+                            </div>
+                        </Col>
+                        <Col xs={24} sm={12} lg={6}>
+                            <div className="d-card dark" style={{background: '#132c1c'}}>
+                                <h3 className="text-title" style={{fontSize: '1.15rem', color: 'white', fontWeight: 500}}>Rastreador de Tiempo</h3>
+                                <div style={{flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
+                                    <div style={{fontSize: '2.5rem', fontWeight: 600, fontFamily: 'Outfit', margin: '32px 0', color: 'white'}}>01:24:08</div>
+                                    <div style={{display: 'flex', gap: 16}}>
+                                        <Button shape="circle" size="large" style={{width: 48, height: 48, border: 'none', background: 'white', color: 'var(--primary-green)'}} icon={<i data-lucide="pause" style={{width:20, fill:'currentColor'}}></i>} />
+                                        <Button shape="circle" size="large" danger type="primary" style={{width: 48, height: 48, border: 'none', background: '#dc2626'}} icon={<i data-lucide="square" style={{width:18, fill:'currentColor'}}></i>} />
+                                    </div>
+                                </div>
+                            </div>
+                        </Col>
+                    </Row>
+                </div>
+            );
+
+            const renderOrders = () => (
+                <Tabs activeKey={activeKey} onChange={setActiveKey} items={[
+                    {
+                        key: '1',
+                        label: '1. Datos y Config Base',
+                        children: (
+                            <div className="tab-content">
+                                <Row gutter={24}>
+                                    <Col span={8}>
+                                        <Card title="Generales" className="stat-card">
+                                            <Form layout="vertical">
+                                                <Form.Item label="Nº de Orden"><Input value={orderInfo.number} disabled={orderStatus !== 'DRAFT'} /></Form.Item>
+                                                <Form.Item label="Rendimiento (m/kg)"><InputNumber style={{width:'100%'}} value={orderInfo.yield} disabled={orderStatus !== 'DRAFT'} onChange={v => setOrderInfo({...orderInfo, yield: v})} /></Form.Item>
+                                                <Form.Item label="Largo Trazo (m)"><InputNumber style={{width:'100%'}} value={orderInfo.length} disabled={orderStatus !== 'DRAFT'} onChange={v => setOrderInfo({...orderInfo, length: v})} /></Form.Item>
+                                            </Form>
+                                        </Card>
+                                    </Col>
+                                    <Col span={16}>
+                                        <Card title="Piezas por Capa (Base)" className="stat-card">
+                                            <Table 
+                                                dataSource={baseConfig} 
+                                                pagination={false} 
+                                                size="small"
+                                                columns={[
+                                                    { title: 'Modelo', dataIndex: 'model' },
+                                                    { title: 'Talla', dataIndex: 'size' },
+                                                    { 
+                                                        title: 'Piezas/Capa', 
+                                                        render: (_, record, idx) => (
+                                                            <InputNumber 
+                                                                value={record.pieces} 
+                                                                disabled={orderStatus !== 'DRAFT'}
+                                                                onChange={v => {
+                                                                    const newBase = [...baseConfig];
+                                                                    newBase[idx].pieces = v;
+                                                                    setBaseConfig(newBase);
+                                                                    // Sync to colors that aren't personalized yet
+                                                                    const newColors = orderColors.map(c => ({...c, detail: JSON.parse(JSON.stringify(newBase))}));
+                                                                    setOrderColors(newColors);
+                                                                }} 
+                                                            />
+                                                        ) 
+                                                    }
+                                                ]} 
+                                            />
+                                        </Card>
+                                    </Col>
+                                </Row>
+                                <div style={{marginTop: 24, textAlign: 'right'}}>
+                                    <Button type="primary" onClick={() => setActiveKey('2')}>Siguiente: Colores <i data-lucide="chevron-right" style={{width:16, marginLeft:8}}></i></Button>
+                                </div>
+                            </div>
+                        )
+                    },
+                    {
+                        key: '2',
+                        label: '2. Colores y Tendido',
+                        children: (
+                            <div className="tab-content">
+                                <Card title="Tendido por Color (Personalización habilitada)" className="stat-card">
+                                    <Table 
+                                        dataSource={orderColors}
+                                        expandable={{
+                                            expandedRowRender: (record, idx) => (
+                                                <div style={{padding: '10px 50px'}}>
+                                                    <h4>Personalización de piezas para {record.name}</h4>
                                                     <Table 
-                                                        dataSource={a.details} 
+                                                        dataSource={record.detail} 
                                                         pagination={false} 
-                                                        size="small"
+                                                        size="small" 
                                                         columns={[
                                                             { title: 'Modelo', dataIndex: 'model' },
                                                             { title: 'Talla', dataIndex: 'size' },
-                                                            { title: 'Cante Cortada', render: (_, r) => totalCutPerCombo[`${r.model}-${r.size}`] },
-                                                            { title: 'Ya Asignado', render: (_, r) => assignedPerCombo[`${r.model}-${r.size}`] - r.qty },
-                                                            { title: 'Cant. a Enviar', render: (_, r, ridx) => (
-                                                                <InputNumber 
-                                                                    value={r.qty} 
-                                                                    min={0}
-                                                                    onChange={v => {
-                                                                        const newAssign = [...assignments];
-                                                                        const comboKey = `${r.model}-${r.size}`;
-                                                                        const otherAssigned = assignedPerCombo[comboKey] - r.qty;
-                                                                        if (v + otherAssigned > totalCutPerCombo[comboKey]) {
-                                                                            message.error('La cantidad supera el total cortado');
-                                                                            return;
-                                                                        }
-                                                                        newAssign[aidx].details[ridx].qty = v;
-                                                                        setAssignments(newAssign);
-                                                                    }}
-                                                                />
-                                                            )},
-                                                            { title: 'Validación', render: (_, r) => {
-                                                                const comboKey = `${r.model}-${r.size}`;
-                                                                const percent = (assignedPerCombo[comboKey] / totalCutPerCombo[comboKey]) * 100;
-                                                                return <Progress percent={Math.round(percent)} size="small" status={percent > 100 ? 'exception' : 'active'} />
-                                                            }}
+                                                            { title: 'Piezas/Capa', render: (_, r, ridx) => (
+                                                                <InputNumber value={r.pieces} onChange={v => {
+                                                                    const newColors = [...orderColors];
+                                                                    newColors[idx].detail[ridx].pieces = v;
+                                                                    setOrderColors(newColors);
+                                                                }} />
+                                                            )}
                                                         ]}
                                                     />
-                                                </Card>
-                                            ))}
-                                            <div style={{textAlign: 'right'}}>
-                                                <Button type="primary" size="large">Guardar Asignaciones</Button>
-                                            </div>
-                                        </div>
-                                    )
-                                }
-                            ]} />
+                                                </div>
+                                            )
+                                        }}
+                                        columns={[
+                                            { title: 'Color', dataIndex: 'name', render: (t) => <b>{t}</b> },
+                                            { title: 'Stock (kg)', dataIndex: 'stock', render: (t) => <span className="stock-val">{t}</span> },
+                                            { title: 'Capas', render: (_, r, idx) => <InputNumber value={r.layers} onChange={v => {
+                                                const newColors = [...orderColors];
+                                                newColors[idx].layers = v;
+                                                setOrderColors(newColors);
+                                            }} /> },
+                                            { 
+                                                title: 'Consumo (kg)', 
+                                                render: (_, r) => <span className="consumption-val">{((orderInfo.length * r.layers) / orderInfo.yield).toFixed(2)}</span> 
+                                            },
+                                            { 
+                                                title: 'Saldo Final', 
+                                                render: (_, r) => {
+                                                    const saldo = (r.stock - ((orderInfo.length * r.layers) / orderInfo.yield)).toFixed(2);
+                                                    return <Tag color={saldo < 0 ? 'red' : 'green'}>{saldo} kg</Tag>
+                                                }
+                                            }
+                                        ]}
+                                    />
+                                </Card>
+                                <div style={{marginTop: 24, textAlign: 'right'}}>
+                                    <Button onClick={() => setActiveKey('1')}>Anterior</Button>
+                                    <Button type="primary" style={{marginLeft: 8}} onClick={() => setActiveKey('3')}>Siguiente: Confirmación</Button>
+                                </div>
+                            </div>
+                        )
+                    },
+                    {
+                        key: '3',
+                        label: '3. Confirmación y Corte',
+                        children: (
+                            <div className="tab-content">
+                                <Row gutter={24}>
+                                    <Col span={12}>
+                                        <Card title="Resumen de Totales a Cortar" className="stat-card">
+                                            <Table 
+                                                dataSource={Object.entries(totalCutPerCombo).map(([k, v]) => ({ key: k, model: k.split('-')[0], size: k.split('-')[1], total: v }))}
+                                                pagination={false}
+                                                size="small"
+                                                columns={[
+                                                    { title: 'Modelo', dataIndex: 'model' },
+                                                    { title: 'Talla', dataIndex: 'size' },
+                                                    { title: 'Total Piezas', dataIndex: 'total', render: (t) => <b>{t}</b> }
+                                                ]}
+                                            />
+                                        </Card>
+                                    </Col>
+                                    <Col span={12}>
+                                        <Card title="Acciones de Estado" className="stat-card">
+                                            <Space direction="vertical" style={{width:'100%'}}>
+                                                {orderStatus === 'DRAFT' && (
+                                                    <Button type="primary" block size="large" onClick={handleConfirm}>CONFIRMAR CORTE</Button>
+                                                )}
+                                                {orderStatus === 'CONFIRMED' && (
+                                                    <Button type="primary" block size="large" style={{background: '#faad14'}} onClick={handleFinalize}>MARCAR COMO CORTADA (Finalizar)</Button>
+                                                )}
+                                                {orderStatus === 'CUT' && (
+                                                    <div style={{textAlign:'center'}}>
+                                                        <Badge status="success" text="Orden Finalizada" />
+                                                        <p>La orden está lista para asignación a talleres.</p>
+                                                    </div>
+                                                )}
+                                            </Space>
+                                        </Card>
+                                    </Col>
+                                </Row>
+                                <div style={{marginTop: 24, textAlign: 'right'}}>
+                                    {orderStatus !== 'DRAFT' && <Button type="primary" onClick={() => setActiveKey('4')}>Ir a Asignación de Talleres <i data-lucide="truck" style={{width:16, marginLeft:8}}></i></Button>}
+                                </div>
+                            </div>
+                        )
+                    },
+                    {
+                        key: '4',
+                        label: '4. Asignación a Talleres',
+                        disabled: orderStatus === 'DRAFT',
+                        children: (
+                            <div className="tab-content">
+                                <Space style={{marginBottom: 16}}>
+                                    <Select 
+                                        placeholder="Seleccionar Taller" 
+                                        style={{width: 250}}
+                                        onChange={(val) => {
+                                            const workshop = masterWorkshops.find(w => w.id === val);
+                                            if (!workshop.is_enabled) {
+                                                message.warning('Taller deshabilitado');
+                                                return;
+                                            }
+                                            if (assignments.find(a => a.workshopId === val)) {
+                                                message.warning('Taller ya agregado');
+                                                return;
+                                            }
+                                            const details = Object.entries(totalCutPerCombo).map(([k, v]) => ({ model: k.split('-')[0], size: k.split('-')[1], qty: 0 }));
+                                            setAssignments([...assignments, { workshopId: val, name: workshop.name, details }]);
+                                        }}
+                                    >
+                                        {masterWorkshops.map(w => <Select.Option key={w.id} value={w.id} disabled={!w.is_enabled}>{w.name}</Select.Option>)}
+                                    </Select>
+                                </Space>
+
+                                {assignments.map((a, aidx) => (
+                                    <Card key={a.workshopId} title={`Asignación: ${a.name}`} extra={<Button type="link" danger onClick={() => setAssignments(assignments.filter((_, i) => i !== aidx))}>Eliminar</Button>} style={{marginBottom: 20}}>
+                                        <Table 
+                                            dataSource={a.details} 
+                                            pagination={false} 
+                                            size="small"
+                                            columns={[
+                                                { title: 'Modelo', dataIndex: 'model' },
+                                                { title: 'Talla', dataIndex: 'size' },
+                                                { title: 'Cante Cortada', render: (_, r) => totalCutPerCombo[`${r.model}-${r.size}`] },
+                                                { title: 'Ya Asignado', render: (_, r) => assignedPerCombo[`${r.model}-${r.size}`] - r.qty },
+                                                { title: 'Cant. a Enviar', render: (_, r, ridx) => (
+                                                    <InputNumber 
+                                                        value={r.qty} 
+                                                        min={0}
+                                                        onChange={v => {
+                                                            const newAssign = [...assignments];
+                                                            const comboKey = `${r.model}-${r.size}`;
+                                                            const otherAssigned = assignedPerCombo[comboKey] - r.qty;
+                                                            if (v + otherAssigned > totalCutPerCombo[comboKey]) {
+                                                                message.error('La cantidad supera el total cortado');
+                                                                return;
+                                                            }
+                                                            newAssign[aidx].details[ridx].qty = v;
+                                                            setAssignments(newAssign);
+                                                        }}
+                                                    />
+                                                )},
+                                                { title: 'Validación', render: (_, r) => {
+                                                    const comboKey = `${r.model}-${r.size}`;
+                                                    const percent = (assignedPerCombo[comboKey] / totalCutPerCombo[comboKey]) * 100;
+                                                    return <Progress percent={Math.round(percent)} size="small" status={percent > 100 ? 'exception' : 'active'} />
+                                                }}
+                                            ]}
+                                        />
+                                    </Card>
+                                ))}
+                                <div style={{textAlign: 'right'}}>
+                                    <Button type="primary" size="large">Guardar Asignaciones</Button>
+                                </div>
+                            </div>
+                        )
+                    }
+                ]} />
+            );
+
+            const renderMasters = () => (
+                <div style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
+                    <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                            <h1 className="text-title">Maestros</h1>
+                            <p className="text-subtitle">Gestiona modelos, tallas y talleres satélite.</p>
+                        </div>
+                    </div>
+                    <Tabs items={[
+                        {
+                            key: 'models',
+                            label: 'Modelos',
+                            children: (
+                                <Card className="d-card" style={{border: 'none'}}>
+                                    <div style={{marginBottom: 16, display: 'flex', justifyContent: 'flex-end'}}>
+                                        <Button type="primary" onClick={() => setIsModelModalOpen(true)} style={{background: 'var(--primary-green)'}}>+ Añadir Modelo</Button>
+                                    </div>
+                                    <Table dataSource={masterModels} pagination={false} columns={[
+                                        { title: 'Nombre', dataIndex: 'name' },
+                                        { title: 'Referencia', dataIndex: 'reference_code' },
+                                        { title: 'Estado', dataIndex: 'is_active', render: (v) => <Tag color={v ? 'green' : 'red'}>{v ? 'Activo' : 'Inactivo'}</Tag> },
+                                        { title: 'Acciones', render: () => <Button type="link">Editar</Button> }
+                                    ]} />
+                                </Card>
+                            )
+                        },
+                        {
+                            key: 'workshops',
+                            label: 'Talleres',
+                            children: (
+                                <Card className="d-card" style={{border: 'none'}}>
+                                    <div style={{marginBottom: 16, display: 'flex', justifyContent: 'flex-end'}}>
+                                        <Button type="primary" onClick={() => setIsWorkshopModalOpen(true)} style={{background: 'var(--primary-green)'}}>+ Añadir Taller</Button>
+                                    </div>
+                                    <Table dataSource={masterWorkshops} pagination={false} columns={[
+                                        { title: 'Nombre', dataIndex: 'name' },
+                                        { title: 'Contacto', dataIndex: 'phone' },
+                                        { title: 'Estado', dataIndex: 'is_enabled', render: (v) => <Tag color={v ? 'green' : 'red'}>{v ? 'Habilitado' : 'Deshabilitado'}</Tag> },
+                                        { title: 'Acciones', render: () => <Button type="link">Editar</Button> }
+                                    ]} />
+                                </Card>
+                            )
+                        }
+                    ]} />
+
+                    <Modal title="Añadir Nuevo Modelo" open={isModelModalOpen} onOk={handleSaveModel} onCancel={() => setIsModelModalOpen(false)}>
+                        <Form layout="vertical">
+                            <Form.Item label="Nombre del Modelo"><Input value={newModel.name} onChange={e => setNewModel({...newModel, name: e.target.value.toUpperCase()})} /></Form.Item>
+                            <Form.Item label="Código de Referencia"><Input value={newModel.reference_code} onChange={e => setNewModel({...newModel, reference_code: e.target.value.toUpperCase()})} /></Form.Item>
+                        </Form>
+                    </Modal>
+
+                    <Modal title="Añadir Nuevo Taller" open={isWorkshopModalOpen} onOk={handleSaveWorkshop} onCancel={() => setIsWorkshopModalOpen(false)}>
+                        <Form layout="vertical">
+                            <Form.Item label="Nombre del Taller"><Input value={newWorkshop.name} onChange={e => setNewWorkshop({...newWorkshop, name: e.target.value})} /></Form.Item>
+                            <Form.Item label="Teléfono"><Input value={newWorkshop.phone} onChange={e => setNewWorkshop({...newWorkshop, phone: e.target.value})} /></Form.Item>
+                            <Form.Item label="Dirección"><Input value={newWorkshop.address} onChange={e => setNewWorkshop({...newWorkshop, address: e.target.value})} /></Form.Item>
+                        </Form>
+                    </Modal>
+                </div>
+            );
+
+            const renderInventory = () => (
+                <div style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
+                    <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                            <h1 className="text-title">Inventario de Telas</h1>
+                            <p className="text-subtitle">Control de stock de colores y ajustes.</p>
+                        </div>
+                    </div>
+                    <Card className="d-card" style={{border: 'none'}}>
+                        <div style={{marginBottom: 16, display: 'flex', justifyContent: 'space-between'}}>
+                            <Select defaultValue="f1" style={{width: 200}} options={inventoryFabrics.map(f => ({value: f.id, label: f.name}))} />
+                            <Button type="primary" onClick={() => setIsColorModalOpen(true)} style={{background: 'var(--primary-green)'}}>+ Nuevo Color / Tela</Button>
+                        </div>
+                        <Table dataSource={inventoryColors} pagination={false} columns={[
+                            { title: 'Color', dataIndex: 'name', render: (v, r) => (
+                                <div style={{display:'flex', alignItems:'center', gap: 8}}>
+                                    <div style={{width: 16, height: 16, borderRadius: '50%', background: r.hex_code || '#000', border: '1px solid #e2e8f0'}}></div>
+                                    {v}
+                                </div>
+                            )},
+                            { title: 'Stock Actual (kg)', dataIndex: 'stock_initial_kg', render: (v) => <span style={{fontWeight: 600, color: v > 100 ? 'var(--light-green)' : 'red'}}>{v}</span> },
+                            { title: 'Consumo Est. Mensual', render: () => '120.5 kg' },
+                            { title: 'Acciones', render: () => <Button type="link">Ajuste de Stock</Button> }
+                        ]} />
+                    </Card>
+
+                    <Modal title="Añadir Nuevo Color de Tela" open={isColorModalOpen} onOk={handleSaveColor} onCancel={() => setIsColorModalOpen(false)}>
+                        <Form layout="vertical">
+                            <Form.Item label="Tela">
+                                <Select value={newColor.fabric_id} onChange={v => setNewColor({...newColor, fabric_id: v})}>
+                                    {inventoryFabrics.map(f => <Select.Option key={f.id} value={f.id}>{f.name}</Select.Option>)}
+                                </Select>
+                            </Form.Item>
+                            <Form.Item label="Nombre del Color"><Input value={newColor.name} onChange={e => setNewColor({...newColor, name: e.target.value.toUpperCase()})} /></Form.Item>
+                            <Form.Item label="Color (Hex)">
+                                <div style={{display:'flex', gap: 8}}>
+                                    <input type="color" value={newColor.hex_code} onChange={e => setNewColor({...newColor, hex_code: e.target.value})} style={{width:40, height:32, padding:0, border:'none'}} />
+                                    <Input value={newColor.hex_code} onChange={e => setNewColor({...newColor, hex_code: e.target.value})} />
+                                </div>
+                            </Form.Item>
+                            <Form.Item label="Stock Inicial (kg)"><InputNumber min={0} value={newColor.stock_initial_kg} onChange={v => setNewColor({...newColor, stock_initial_kg: v})} style={{width: '100%'}} /></Form.Item>
+                        </Form>
+                    </Modal>
+                </div>
+            );
+
+            const renderAnalytics = () => (
+                <div style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
+                    <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                            <h1 className="text-title">Analíticas</h1>
+                            <p className="text-subtitle">Reportes de producción y rendimiento.</p>
+                        </div>
+                    </div>
+                    <Row gutter={[24, 24]}>
+                        <Col span={12}>
+                            <Card className="d-card" title="Rendimiento Promedio (Mes)" style={{border:'none'}}>
+                                <div style={{fontSize: '3rem', fontWeight: 800, color: 'var(--primary-green)'}}>3.52 <span style={{fontSize: '1rem', color: 'var(--text-muted)'}}>m/kg</span></div>
+                                <div className="stat-trend" style={{marginTop: 12}}><i data-lucide="trending-up" style={{width:14}}></i> 0.05 vs mes anterior</div>
+                            </Card>
+                        </Col>
+                        <Col span={12}>
+                            <Card className="d-card" title="Top Modelos Cortados" style={{border:'none'}}>
+                                <div className="task-list">
+                                    <div className="task-item"><Tag color="green">1</Tag> LILI <span style={{marginLeft: 'auto', fontWeight: 600}}>1,200 uds</span></div>
+                                    <div className="task-item"><Tag color="green">2</Tag> MANGO <span style={{marginLeft: 'auto', fontWeight: 600}}>850 uds</span></div>
+                                    <div className="task-item"><Tag color="green">3</Tag> FRANCIA <span style={{marginLeft: 'auto', fontWeight: 600}}>640 uds</span></div>
+                                </div>
+                            </Card>
+                        </Col>
+                    </Row>
+                </div>
+            );
+
+            const renderTracking = () => (
+                <div style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
+                    <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                            <h1 className="text-title">Seguimiento de Talleres</h1>
+                            <p className="text-subtitle">Monitorea el estado y las fechas de las órdenes enviadas a talleres.</p>
+                        </div>
+                    </div>
+                    <Card className="d-card" style={{border: 'none'}}>
+                        <Table dataSource={trackingOrders} pagination={{pageSize: 10}} columns={[
+                            { title: 'Orden Nº', dataIndex: ['cutting_orders', 'order_number'], render: (v) => <strong>{v}</strong> },
+                            { title: 'Taller', dataIndex: ['workshops', 'name'] },
+                            { title: 'Fecha Envío', dataIndex: 'sent_date', render: (v) => v ? new Date(v).toLocaleDateString() : '-' },
+                            { title: 'Fecha Esperada', dataIndex: 'expected_return_date', render: (v) => v ? new Date(v).toLocaleDateString() : '-' },
+                            { title: 'Estado', dataIndex: 'status', render: (v) => {
+                                const colors = { PENDING: 'orange', SENT: 'blue', RECEIVED: 'green' };
+                                const labels = { PENDING: 'Pendiente', SENT: 'Enviado', RECEIVED: 'Recibido' };
+                                return <Tag color={colors[v] || 'default'}>{labels[v] || v}</Tag>;
+                            }},
+                            { title: 'Observaciones', dataIndex: 'notes', render: (v) => v ? <span style={{color: '#666', fontSize: '0.8rem'}}>{v.substring(0,30)}...</span> : <span style={{color: '#ccc'}}>-</span> },
+                            { title: 'Acciones', render: (_, r) => <Button type="link" onClick={() => { setCurrentTrack(r); setIsTrackModalOpen(true); }}>Gestionar</Button> }
+                        ]} />
+                    </Card>
+
+                    <Modal 
+                        title={`Gestionar Asignación - Orden ${currentTrack?.cutting_orders?.order_number}`} 
+                        open={isTrackModalOpen} 
+                        onOk={async () => {
+                            if (!currentTrack) return;
+                            const { error } = await supabase.from('order_taller').update({
+                                status: currentTrack.status,
+                                expected_return_date: currentTrack.expected_return_date,
+                                received_date: currentTrack.received_date,
+                                notes: currentTrack.notes
+                            }).eq('id', currentTrack.id);
+                            if (error) return message.error('Error: ' + error.message);
+                            message.success('Seguimiento actualizado');
+                            setIsTrackModalOpen(false);
+                            fetchTracking();
+                        }} 
+                        onCancel={() => setIsTrackModalOpen(false)}
+                    >
+                        {currentTrack && (
+                            <Form layout="vertical">
+                                <Row gutter={16}>
+                                    <Col span={12}>
+                                        <Form.Item label="Estado actual">
+                                            <Select value={currentTrack.status} onChange={v => setCurrentTrack({...currentTrack, status: v})}>
+                                                <Select.Option value="PENDING">Pendiente de Envío</Select.Option>
+                                                <Select.Option value="SENT">Enviado al Taller</Select.Option>
+                                                <Select.Option value="RECEIVED">Recibido (Terminado)</Select.Option>
+                                            </Select>
+                                        </Form.Item>
+                                    </Col>
+                                    <Col span={12}>
+                                        <Form.Item label="Fecha Esperada">
+                                            <Input type="date" value={currentTrack.expected_return_date ? currentTrack.expected_return_date.split('T')[0] : ''} onChange={e => setCurrentTrack({...currentTrack, expected_return_date: e.target.value})} />
+                                        </Form.Item>
+                                    </Col>
+                                </Row>
+                                {currentTrack.status === 'RECEIVED' && (
+                                    <Form.Item label="Fecha de Recepción">
+                                        <Input type="date" value={currentTrack.received_date ? currentTrack.received_date.split('T')[0] : ''} onChange={e => setCurrentTrack({...currentTrack, received_date: e.target.value})} />
+                                    </Form.Item>
+                                )}
+                                <Form.Item label="Observaciones (Novedades)">
+                                    <Input.TextArea rows={4} value={currentTrack.notes || ''} onChange={e => setCurrentTrack({...currentTrack, notes: e.target.value})} placeholder="Escribe aquí cualquier observación del taller, demoras, daños, etc." />
+                                </Form.Item>
+                            </Form>
+                        )}
+                    </Modal>
+                </div>
+            );
+
+            return (
+                <Layout className="app-layout">
+                    <Sider width={260} breakpoint="lg" collapsedWidth="0" theme="light" style={{background: 'var(--card-bg)'}}>
+                        <div className="logo">
+                            <div style={{background: 'var(--primary-green)', borderRadius: '50%', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+                                <i data-lucide="check-circle-2" style={{color: 'white', width: 16}}></i>
+                            </div>
+                            Breiner
+                        </div>
+                        
+                        <div style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', margin: '0 20px 12px', letterSpacing: '1px'}}>MENÚ</div>
+                        <Menu mode="inline" selectedKeys={[activeMenu]} onSelect={({key}) => setActiveMenu(key)} style={{padding: '0 8px'}} items={[
+                            { key: '1', icon: <i data-lucide="layout-dashboard" style={{width: 18}}></i>, label: 'Dashboard' },
+                            { key: '2', icon: <i data-lucide="database" style={{width: 18}}></i>, label: 'Maestros' },
+                            { key: '3', icon: <i data-lucide="layers" style={{width: 18}}></i>, label: 'Inventario' },
+                            { key: '4', icon: <i data-lucide="scissors" style={{width: 18}}></i>, label: 'Órdenes', extra: <Tag color="green" style={{borderRadius: 12, border: 'none', background: '#e8f5e9', color: 'var(--primary-green)'}}>12+</Tag> },
+                            { key: '6', icon: <i data-lucide="truck" style={{width: 18}}></i>, label: 'Seguimiento' },
+                            { key: '5', icon: <i data-lucide="bar-chart-2" style={{width: 18}}></i>, label: 'Analíticas' },
+                        ]} />
+
+                        <div style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', margin: '24px 20px 12px', letterSpacing: '1px'}}>GENERAL</div>
+                        <Menu mode="inline" selectedKeys={[]} style={{padding: '0 8px'}} items={[
+                            { key: '6', icon: <i data-lucide="settings" style={{width: 18}}></i>, label: 'Ajustes' },
+                            { key: '7', icon: <i data-lucide="help-circle" style={{width: 18}}></i>, label: 'Ayuda' },
+                            { key: '8', icon: <i data-lucide="log-out" style={{width: 18}}></i>, label: 'Cerrar Sesión' },
+                        ]} />
+
+                        <div className="promo-card" style={{margin: 'auto 16px 16px'}}>
+                            <div style={{background: 'rgba(255,255,255,0.2)', width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16}}>
+                                <i data-lucide="smartphone" style={{width: 20}}></i>
+                            </div>
+                            <h4 style={{color: 'white', fontSize: '1.1rem', marginBottom: 6, fontFamily: 'Inter'}}>Descarga nuestra App Móvil</h4>
+                            <p style={{fontSize: '0.8rem', opacity: 0.8, marginBottom: 20}}>Gestión fácil en cualquier lugar</p>
+                            <Button type="primary" block style={{background: 'var(--primary-green)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 12, height: 40}}>Descargar</Button>
+                        </div>
+                    </Sider>
+                    
+                    <Layout style={{background: 'transparent', padding: '0 8px', display: 'flex', flexDirection: 'column'}}>
+                        <Header className="top-header">
+                            <div className="search-bar">
+                                <i data-lucide="search" style={{color: 'var(--text-muted)', width: 20}}></i>
+                                <input type="text" placeholder="Buscar orden, tela..." />
+                                <div style={{background: '#f1f5f9', padding: '4px 8px', borderRadius: 6, fontSize: '0.75rem', color: 'var(--text-dark)', fontWeight: 600}}>⌘ F</div>
+                            </div>
+                            <div className="header-actions">
+                                <div className="icon-btn"><i data-lucide="mail" style={{width: 20}}></i></div>
+                                <div className="icon-btn"><i data-lucide="bell" style={{width: 20}}></i></div>
+                                <div className="user-profile">
+                                    <img src="https://i.pravatar.cc/150?u=a042581f4e29026704d" alt="avatar" style={{width: 36, height: 36, borderRadius: '50%'}} />
+                                    <div style={{display: 'flex', flexDirection: 'column'}}>
+                                        <span style={{fontSize: '0.9rem', fontWeight: 600, lineHeight: 1.2}}>Carlos Cañon</span>
+                                        <span style={{fontSize: '0.75rem', color: 'var(--text-muted)'}}>Admin</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </Header>
+                        <Content style={{background: 'transparent', display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 1}}>
+                            {activeMenu === '1' && renderDashboard()}
+                            {activeMenu === '2' && renderMasters()}
+                            {activeMenu === '3' && renderInventory()}
+                            {activeMenu === '4' && <div style={{background: 'var(--card-bg)', borderRadius: 'var(--border-radius-lg)', padding: 24, height: '100%', overflowY: 'auto'}}>{renderOrders()}</div>}
+                            {activeMenu === '5' && renderAnalytics()}
+                            {activeMenu === '6' && renderTracking()}
+                            {(!['1','2','3','4','5','6'].includes(activeMenu)) && (
+                                <div style={{background: 'var(--card-bg)', borderRadius: 'var(--border-radius-lg)', padding: 40, textAlign: 'center', color: '#888', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
+                                    <i data-lucide="wrench" style={{width: 64, height: 64, marginBottom: 24, opacity: 0.3}}></i>
+                                    <h3 className="text-title">Módulo en Construcción</h3>
+                                </div>
+                            )}
                         </Content>
                     </Layout>
                 </Layout>
@@ -373,6 +1067,10 @@
         
         // Initialize Lucide icons
         setTimeout(() => { if (window.lucide) window.lucide.createIcons(); }, 500);
+        // Refresh icons when menu changes to catch newly rendered icons
+        document.addEventListener('click', () => {
+            setTimeout(() => { if (window.lucide) window.lucide.createIcons(); }, 50);
+        });
     </script>
 </body>
 </html>
