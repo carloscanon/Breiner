@@ -1,268 +1,145 @@
-import React from 'react';
-import { 
-  Row, 
-  Col, 
-  Card, 
-  Typography, 
-  Table, 
-  Tag, 
-  Avatar, 
-  Progress, 
-  Space, 
-  Badge,
-  Button
-} from 'antd';
-import { 
-  ArrowUpOutlined, 
-  CalendarOutlined, 
-  BellOutlined, 
-  MoreOutlined,
-  PlayCircleOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined
-} from '@ant-design/icons';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Card, Typography, Table, Tag, Space, Statistic, Spin } from 'antd';
+import { ScissorOutlined, CheckCircleOutlined, ClockCircleOutlined, DatabaseOutlined } from '@ant-design/icons';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } from 'recharts';
+import { supabase } from '../lib/supabase';
 
 const { Title, Text } = Typography;
 
-// --- Mock Data for Charts ---
-const lineData = [
-  { name: 'Ene', income: 4000, expenses: 2400 },
-  { name: 'Feb', income: 3000, expenses: 1398 },
-  { name: 'Mar', income: 2000, expenses: 9800 },
-  { name: 'Abr', income: 2780, expenses: 3908 },
-  { name: 'May', income: 1890, expenses: 4800 },
-  { name: 'Jun', income: 6620, expenses: 4458 },
-  { name: 'Jul', income: 3490, expenses: 4300 },
-];
-
-const pieData = [
-  { name: 'Completado', value: 32012 },
-  { name: 'Pendiente', value: 16800 },
-];
-const COLORS = ['#00b96b', '#f5f5f5'];
-
 export default function Dashboard() {
+  const [loading, setLoading]     = useState(true);
+  const [orders, setOrders]       = useState([]);
+  const [movements, setMovements] = useState([]);
+  const [stock, setStock]         = useState([]);
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      setLoading(true);
+      const [{ data: ords }, { data: movs }, { data: cols }] = await Promise.all([
+        supabase.from('cutting_orders').select('*, fabrics(name)').order('created_at', { ascending: false }),
+        supabase.from('inventory_movements').select('*, colors(name)').order('created_at', { ascending: false }).limit(50),
+        supabase.from('colors').select('*, fabrics(name)'),
+      ]);
+      setOrders(ords || []);
+      setMovements(movs || []);
+
+      // Build stock
+      const map = {};
+      (cols || []).forEach(c => { map[c.id] = { name: c.name, balance: c.stock_initial_kg || 0 }; });
+      (movs || []).forEach(m => {
+        if (!map[m.color_id]) return;
+        map[m.color_id].balance += m.type === 'CONSUMPTION' ? -m.quantity : m.quantity;
+      });
+      setStock(Object.values(map).sort((a, b) => a.balance - b.balance).slice(0, 6));
+      setLoading(false);
+    };
+    fetchAll();
+  }, []);
+
+  if (loading) return <div style={{ textAlign: 'center', padding: 80 }}><Spin size="large" /></div>;
+
+  const totalOrders    = orders.length;
+  const draftOrders    = orders.filter(o => o.status === 'DRAFT').length;
+  const confirmedOrders = orders.filter(o => o.status === 'CONFIRMED').length;
+  const cutOrders      = orders.filter(o => o.status === 'CUT').length;
+
+  // Monthly chart data from orders
+  const monthlyMap = {};
+  orders.forEach(o => {
+    const month = (o.date || o.created_at || '').slice(0, 7);
+    if (!month) return;
+    if (!monthlyMap[month]) monthlyMap[month] = { month, ordenes: 0 };
+    monthlyMap[month].ordenes += 1;
+  });
+  const chartData = Object.values(monthlyMap).sort((a, b) => a.month.localeCompare(b.month)).slice(-6);
+
+  // Income vs consumption for bar chart
+  const incomeTotal     = movements.filter(m => m.type === 'INCOME').reduce((s, m) => s + m.quantity, 0);
+  const consumptionTotal = movements.filter(m => m.type === 'CONSUMPTION').reduce((s, m) => s + m.quantity, 0);
+
+  const STATUS_COLOR = { DRAFT: 'blue', CONFIRMED: 'orange', CUT: 'green' };
+  const STATUS_LABEL = { DRAFT: 'Borrador', CONFIRMED: 'Confirmada', CUT: 'Cortada' };
+
   return (
-    <div style={{ background: '#f8fafc', padding: '24px', borderRadius: '16px' }}>
-      {/* Header Section */}
-      <Row gutter={[24, 24]} align="middle" style={{ marginBottom: 32 }}>
-        <Col span={12}>
-          <Title level={2} style={{ margin: 0, fontSize: '2.5rem', fontWeight: 800 }}>Gestión de Producción</Title>
-          <Text type="secondary">Resumen estratégico de corte y confección</Text>
-        </Col>
-        <Col span={12} style={{ textAlign: 'right' }}>
-          <Space size="large">
-            <Badge count={5}><Button shape="circle" icon={<BellOutlined />} /></Badge>
-            <Avatar size="large" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Anthony" />
-            <div style={{ textAlign: 'left' }}>
-              <Text strong block>Admin Breiner</Text>
-              <Text type="secondary" size="small">Jefe de Producción</Text>
-            </div>
-          </Space>
-        </Col>
+    <div style={{ background: '#f8fafc', borderRadius: 16 }}>
+      <div style={{ marginBottom: 24 }}>
+        <Title level={3} style={{ margin: 0 }}>Dashboard de Producción</Title>
+        <Text type="secondary">Resumen en tiempo real del sistema</Text>
+      </div>
+
+      {/* KPI Cards */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        {[
+          { title: 'Total Órdenes',  value: totalOrders,     icon: <DatabaseOutlined />,     color: '#1e293b' },
+          { title: 'Borradores',     value: draftOrders,     icon: <ClockCircleOutlined />,   color: '#1890ff' },
+          { title: 'Confirmadas',    value: confirmedOrders, icon: <CheckCircleOutlined />,   color: '#fa8c16' },
+          { title: 'Cortadas',       value: cutOrders,       icon: <ScissorOutlined />,       color: '#00b96b' },
+        ].map(k => (
+          <Col span={6} key={k.title}>
+            <Card style={{ borderRadius: 16, borderTop: `4px solid ${k.color}` }}>
+              <Space>
+                <div style={{ fontSize: 28, color: k.color }}>{k.icon}</div>
+                <Statistic title={k.title} value={k.value} valueStyle={{ color: k.color, fontWeight: 700 }} />
+              </Space>
+            </Card>
+          </Col>
+        ))}
       </Row>
 
-      {/* Top Stats */}
-      <Row gutter={[24, 24]}>
-        <Col span={16}>
-          <Card 
-            title={<Space><Text strong>Análisis de Producción</Text><Tag color="blue">Mes Actual</Tag></Space>}
-            extra={<Button type="text" icon={<MoreOutlined />} />}
-            className="premium-card"
-          >
-            <div style={{ height: 300 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={lineData}>
-                  <defs>
-                    <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#00b96b" stopOpacity={0.8}/>
-                      <stop offset="95%" stopColor="#00b96b" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                  <YAxis hide />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="income" stroke="#00b96b" fillOpacity={1} fill="url(#colorIncome)" strokeWidth={3} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        {/* Orders over time */}
+        <Col span={14}>
+          <Card title="Órdenes por Mes" style={{ borderRadius: 16 }}>
+            <ResponsiveContainer width="100%" height={220}>
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="cOrd" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#00b96b" stopOpacity={0.8} />
+                    <stop offset="95%" stopColor="#00b96b" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} />
+                <YAxis hide />
+                <Tooltip />
+                <Area type="monotone" dataKey="ordenes" stroke="#00b96b" fill="url(#cOrd)" strokeWidth={3} />
+              </AreaChart>
+            </ResponsiveContainer>
           </Card>
         </Col>
-        <Col span={8}>
-          <Row gutter={[0, 24]}>
-            <Col span={24}>
-              <Card className="premium-card highlight-green">
-                <Space direction="vertical">
-                  <Text style={{ color: 'white' }}>Órdenes Activas</Text>
-                  <Title level={2} style={{ color: 'white', margin: 0 }}>140 <ArrowUpOutlined style={{ fontSize: '1rem' }} /> <Text style={{ fontSize: '0.8rem', color: '#ccf0e1' }}>+12%</Text></Title>
-                </Space>
-              </Card>
-            </Col>
-            <Col span={24}>
-              <Card className="premium-card">
-                <Space direction="vertical">
-                  <Text type="secondary">Total Cortado (kg)</Text>
-                  <Title level={2} style={{ margin: 0 }}>52 <ArrowUpOutlined style={{ fontSize: '1rem', color: '#00b96b' }} /> <Text style={{ fontSize: '0.8rem', color: '#00b96b' }}>+12%</Text></Title>
-                </Space>
-              </Card>
-            </Col>
-          </Row>
-        </Col>
-      </Row>
 
-      {/* Middle Section */}
-      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col span={6}>
-          <Card title="Metas" className="premium-card" style={{ height: '100%' }}>
-            <div style={{ height: 200, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div style={{ position: 'absolute', textAlign: 'center' }}>
-                <Title level={4} style={{ margin: 0 }}>32,012</Title>
-                <Text type="secondary">Piezas</Text>
-              </div>
-            </div>
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card title="Recordatorios" className="premium-card" style={{ height: '100%' }}>
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <div className="reminder-item">
-                <Avatar icon={<ClockCircleOutlined />} style={{ backgroundColor: '#e6f7ff', color: '#1890ff' }} />
-                <div style={{ flex: 1 }}>
-                  <Text strong block>Seguimiento Taller</Text>
-                  <Text type="secondary" size="small">15 órdenes necesitan revisión</Text>
-                </div>
-              </div>
-              <div className="reminder-item">
-                <Avatar icon={<CalendarOutlined />} style={{ backgroundColor: '#f6ffed', color: '#52c41a' }} />
-                <div style={{ flex: 1 }}>
-                  <Text strong block>Próxima Entrega</Text>
-                  <Text type="secondary" size="small">Taller Moda al Día - Mañana</Text>
-                </div>
-              </div>
-            </Space>
-          </Card>
-        </Col>
-        <Col span={12}>
-          <Card 
-            title="Orden Destacada" 
-            className="premium-card featured-order"
-            bodyStyle={{ padding: 0 }}
-          >
-            <div style={{ display: 'flex' }}>
-              <div style={{ flex: 1, padding: 24 }}>
-                <Title level={4}>LILI - Referencia #29389</Title>
-                <Text type="secondary">Estado: En Confección</Text>
-                <div style={{ marginTop: 24 }}>
-                  <Row gutter={16}>
-                    <Col span={8}><Text strong block>185</Text><Text type="secondary" size="small">Cortadas</Text></Col>
-                    <Col span={8}><Text strong block>178</Text><Text type="secondary" size="small">Enviadas</Text></Col>
-                    <Col span={8}><Text strong block>4k+</Text><Text type="secondary" size="small">Vistas</Text></Col>
-                  </Row>
-                </div>
-                <div style={{ marginTop: 24 }}>
-                  <Progress percent={75} strokeColor="#00b96b" />
-                  <Text size="small" type="secondary">75% de la producción total asignada</Text>
-                </div>
-              </div>
-              <div style={{ width: 200, background: 'url(https://images.unsplash.com/photo-1524290266577-994f82236560?auto=format&fit=crop&q=80&w=400) center/cover' }}>
-              </div>
-            </div>
+        {/* Stock kg balance */}
+        <Col span={10}>
+          <Card title="Stock por Color (kg)" style={{ borderRadius: 16 }}>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={stock} layout="vertical">
+                <XAxis type="number" hide />
+                <YAxis type="category" dataKey="name" width={90} axisLine={false} tickLine={false} style={{ fontSize: 11 }} />
+                <Tooltip formatter={v => [`${parseFloat(v).toFixed(1)} kg`]} />
+                <Bar dataKey="balance" fill="#00b96b" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </Card>
         </Col>
       </Row>
 
-      {/* Active Listings / Recent Orders */}
-      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col span={24}>
-          <Card title="Estado de Órdenes Recientes" className="premium-card">
-            <Table 
-              pagination={false}
-              dataSource={[
-                { key: '1', order: 'ORD-001', model: 'LILI', color: 'Negro', qty: 1500, status: 'CORTADA', workshop: 'Confecciones Rápidas' },
-                { key: '2', order: 'ORD-002', model: 'FRANCIA', color: 'Crema', qty: 1200, status: 'CONFIRMADA', workshop: 'Moda al Día' },
-                { key: '3', order: 'ORD-003', model: 'MANGO', color: 'Blanco', qty: 800, status: 'DRAFT', workshop: 'Pendiente' },
-              ]}
-              columns={[
-                { title: 'Orden', dataIndex: 'order', key: 'order', render: (text) => <Text strong>{text}</Text> },
-                { title: 'Modelo', dataIndex: 'model' },
-                { title: 'Color', dataIndex: 'color' },
-                { title: 'Cantidad', dataIndex: 'qty', render: (val) => val.toLocaleString() },
-                { title: 'Taller', dataIndex: 'workshop' },
-                { 
-                  title: 'Estado', 
-                  dataIndex: 'status', 
-                  render: (status) => {
-                    let color = 'blue';
-                    if (status === 'CORTADA') color = 'green';
-                    if (status === 'DRAFT') color = 'gray';
-                    return <Tag color={color}>{status}</Tag>
-                  }
-                },
-                { title: '', render: () => <Button icon={<MoreOutlined />} type="text" /> }
-              ]}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .premium-card {
-          border-radius: 20px;
-          border: none;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-          overflow: hidden;
-        }
-        .highlight-green {
-          background: linear-gradient(135deg, #00b96b 0%, #008f52 100%);
-        }
-        .reminder-item {
-          display: flex;
-          gap: 12px;
-          padding: 12px;
-          border-radius: 12px;
-          background: #fff;
-          border: 1px solid #f0f0f0;
-          transition: all 0.3s;
-        }
-        .reminder-item:hover {
-          background: #fafafa;
-          transform: translateX(5px);
-        }
-        .featured-order {
-          background: #fff;
-        }
-        .ant-table-thead > tr > th {
-          background: #f8fafc !important;
-          font-weight: 600 !important;
-        }
-      `}} />
+      {/* Recent orders table */}
+      <Card title="Órdenes Recientes" style={{ borderRadius: 16 }}>
+        <Table
+          dataSource={orders.slice(0, 8)}
+          rowKey="id"
+          pagination={false}
+          size="small"
+          columns={[
+            { title: 'Orden #', dataIndex: 'order_number', render: v => <Text strong code>{v}</Text> },
+            { title: 'Fecha', dataIndex: 'date' },
+            { title: 'Tela', render: (_, r) => r.fabrics?.name || '-' },
+            { title: 'Largo', dataIndex: 'layout_length', render: v => `${v} m` },
+            { title: 'Cortador', dataIndex: 'cut_by', render: v => v || '-' },
+            { title: 'Estado', dataIndex: 'status', render: v => <Tag color={STATUS_COLOR[v]}>{STATUS_LABEL[v]}</Tag> },
+          ]}
+        />
+      </Card>
     </div>
   );
 }

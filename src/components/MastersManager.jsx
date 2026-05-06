@@ -157,7 +157,7 @@ function ColorMaster() {
         ]}
       />
       <Modal title="Color" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
-        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form form={form} layout="vertical" onFinish={handleSave}>
           <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="fabric_id" label="Tela" rules={[{ required: true }]}>
             <Select>
@@ -165,61 +165,102 @@ function ColorMaster() {
             </Select>
           </Form.Item>
           <Form.Item name="hex_code" label="Código Hex (#000000)"><Input /></Form.Item>
+          <Form.Item name="stock_initial_kg" label="Stock Inicial (kg)"><InputNumber style={{width:'100%'}} min={0} step={0.1} /></Form.Item>
+          <Form.Item name="is_active" label="Activo" valuePropName="checked" initialValue={true}>
+            <Switch defaultChecked />
+          </Form.Item>
         </Form>
       </Modal>
     </div>
   );
 }
 
-// --- Simple Masters (Models, Sizes) ---
-function GenericMaster({ tableName, label, icon }) {
+// --- Model Master (dedicated) ---
+function ModelMaster() {
   const [data, setData] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form] = Form.useForm();
   const [editingId, setEditingId] = useState(null);
 
   const fetchData = async () => {
-    const { data: items } = await supabase.from(tableName).select('*').order(tableName === 'sizes' ? 'display_order' : 'name');
+    const { data: items } = await supabase.from('models').select('*').order('name');
     setData(items || []);
   };
-
   useEffect(() => { fetchData(); }, []);
 
   const handleSave = async (values) => {
-    const { error } = editingId 
-      ? await supabase.from(tableName).update(values).eq('id', editingId)
-      : await supabase.from(tableName).insert([values]);
-    if (!error) { fetchData(); setIsModalOpen(false); message.success(`${label} guardado`); }
+    const { error } = editingId
+      ? await supabase.from('models').update(values).eq('id', editingId)
+      : await supabase.from('models').insert([values]);
+    if (!error) { fetchData(); setIsModalOpen(false); message.success('Modelo guardado'); }
+    else message.error('Error al guardar');
   };
 
   return (
     <div>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>
-          Agregar {label}
-        </Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>Agregar Modelo</Button>
       </div>
-      <Table 
-        dataSource={data} 
-        rowKey="id"
-        columns={[
-          { title: 'Nombre', dataIndex: 'name' },
-          ...(tableName === 'sizes' ? [{ title: 'Orden', dataIndex: 'display_order' }] : []),
-          { title: 'Acciones', render: (_, r) => <Button icon={<EditOutlined />} onClick={() => { setEditingId(r.id); form.setFieldsValue(r); setIsModalOpen(true); }} /> }
-        ]}
-      />
-      <Modal title={label} open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
+      <Table dataSource={data} rowKey="id" columns={[
+        { title: 'Nombre', dataIndex: 'name' },
+        { title: 'Código Ref.', dataIndex: 'reference_code', render: v => v || '-' },
+        { title: 'Descripción', dataIndex: 'description', render: v => v || '-' },
+        { title: 'Estado', dataIndex: 'is_active', render: v => v !== false ? <Tag color="green">Activo</Tag> : <Tag color="red">Inactivo</Tag> },
+        { title: 'Acciones', render: (_, r) => <Button icon={<EditOutlined />} onClick={() => { setEditingId(r.id); form.setFieldsValue(r); setIsModalOpen(true); }} /> }
+      ]} />
+      <Modal title="Modelo" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
         <Form form={form} layout="vertical" onFinish={handleSave}>
           <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
-          {tableName === 'sizes' && <Form.Item name="display_order" label="Orden de visualización"><InputNumber /></Form.Item>}
+          <Form.Item name="reference_code" label="Código de Referencia"><Input placeholder="Ej: LLI-001" /></Form.Item>
+          <Form.Item name="description" label="Descripción"><Input.TextArea rows={2} /></Form.Item>
+          <Form.Item name="is_active" label="Activo" valuePropName="checked" initialValue={true}><Switch defaultChecked /></Form.Item>
         </Form>
       </Modal>
     </div>
   );
 }
 
-function ModelMaster() { return <GenericMaster tableName="models" label="Modelo" icon={<SkinOutlined />} />; }
-function SizeMaster() { return <GenericMaster tableName="sizes" label="Talla" icon={<FontSizeOutlined />} />; }
+function SizeMaster() {
+  const [data, setData] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
+  const [editingId, setEditingId] = useState(null);
+
+  const fetchData = async () => {
+    const { data: items } = await supabase.from('sizes').select('*').order('display_order');
+    setData(items || []);
+  };
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSave = async (values) => {
+    const { error } = editingId
+      ? await supabase.from('sizes').update(values).eq('id', editingId)
+      : await supabase.from('sizes').insert([values]);
+    if (!error) { fetchData(); setIsModalOpen(false); message.success('Talla guardada'); }
+    else message.error('Error al guardar');
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>Agregar Talla</Button>
+      </div>
+      <Table dataSource={data} rowKey="id" columns={[
+        { title: 'Nombre', dataIndex: 'name' },
+        { title: 'Orden', dataIndex: 'display_order' },
+        { title: 'Estado', dataIndex: 'is_active', render: v => v !== false ? <Tag color="green">Activa</Tag> : <Tag color="red">Inactiva</Tag> },
+        { title: 'Acciones', render: (_, r) => <Button icon={<EditOutlined />} onClick={() => { setEditingId(r.id); form.setFieldsValue(r); setIsModalOpen(true); }} /> }
+      ]} />
+      <Modal title="Talla" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="display_order" label="Orden de visualización"><InputNumber style={{width:'100%'}} /></Form.Item>
+          <Form.Item name="is_active" label="Activa" valuePropName="checked" initialValue={true}><Switch defaultChecked /></Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
 
 // --- Workshop Master ---
 function WorkshopMaster() {
@@ -263,9 +304,12 @@ function WorkshopMaster() {
       <Modal title="Taller" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
         <Form form={form} layout="vertical" initialValues={{ is_enabled: true }} onFinish={handleSave}>
           <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="nit" label="NIT"><Input placeholder="Ej: 900.123.456-7" /></Form.Item>
           <Form.Item name="contact_info" label="Contacto"><Input /></Form.Item>
           <Form.Item name="phone" label="Teléfono"><Input /></Form.Item>
+          <Form.Item name="email" label="Correo Electrónico"><Input type="email" /></Form.Item>
           <Form.Item name="address" label="Dirección"><Input /></Form.Item>
+          <Form.Item name="max_capacity_pcs" label="Capacidad Máxima (piezas)"><InputNumber style={{width:'100%'}} min={0} /></Form.Item>
           <Form.Item name="is_enabled" label="Habilitado" valuePropName="checked"><Switch /></Form.Item>
         </Form>
       </Modal>
