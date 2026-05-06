@@ -1,0 +1,85 @@
+:root {
+  --primary-color: #00b96b;
+  --primary-hover: #00d27a;
+  --bg-color: #f8fafc;
+  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  --border-radius-lg: 20px;
+  --border-radius-md: 12px;
+  --font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  background-color: var(--bg-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ant-layout {
+  background-color: var(--bg-color) !important;
+}
+
+.ant-layout-sider {
+  background: #1e293b !important; /* Dark blue-gray for the sidebar */
+}
+
+.ant-menu-dark {
+  background: transparent !important;
+}
+
+.ant-menu-dark.ant-menu-inline .ant-menu-item-selected {
+  background-color: var(--primary-color) !important;
+  border-radius: var(--border-radius-md);
+  margin: 4px 8px !important;
+  width: calc(100% - 16px) !important;
+}
+
+.ant-card {
+  border-radius: var(--border-radius-lg) !important;
+  border: none !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+.ant-btn-primary {
+  background-color: var(--primary-color) !important;
+  border-color: var(--primary-color) !important;
+  border-radius: var(--border-radius-md) !important;
+  box-shadow: 0 4px 10px rgba(0, 185, 107, 0.2) !important;
+}
+
+.ant-btn-primary:hover {
+  background-color: var(--primary-hover) !important;
+  border-color: var(--primary-hover) !important;
+}
+
+.ant-tabs-ink-bar {
+  background: var(--primary-color) !important;
+}
+
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--primary-color) !important;
+}
+
+.ant-input-number, .ant-input, .ant-select-selector {
+  border-radius: 8px !important;
+}
+
+.ant-progress-bg {
+  background-color: var(--primary-color) !important;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

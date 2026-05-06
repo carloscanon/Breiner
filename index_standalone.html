@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breiner | Sistema de Gestión Textil Pro</title>
+    
+    <!-- Ant Design CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/antd/5.11.1/reset.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/antd/5.11.1/antd.min.js"></script>
+    
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body { background-color: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        .app-layout { min-height: 100vh; }
+        .logo { height: 32px; margin: 16px; color: white; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; }
+        .content { margin: 24px 16px; padding: 24px; background: #fff; min-height: 280px; border-radius: 8px; }
+        .ant-table-wrapper { margin-top: 16px; }
+        .stat-card { border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .tab-content { padding-top: 20px; }
+        .consumption-val { font-weight: bold; color: #f5222d; }
+        .stock-val { font-weight: bold; color: #52c41a; }
+        .over-limit { color: #ff4d4f !important; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { Layout, Menu, Breadcrumb, theme, Card, Col, Row, Statistic, Table, Button, Tabs, Form, Input, InputNumber, Select, Badge, Tag, Space, Modal, message, Progress } = antd;
+        const { Header, Content, Sider } = Layout;
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Mock Data ---
+        const INITIAL_MODELS = ['LILI', 'FRANCIA', 'MANGO', 'MANGAS CORTO', 'CORA'];
+        const INITIAL_SIZES = ['SM', 'LXL'];
+        const INITIAL_WORKSHOPS = [
+            { id: 't1', name: 'Confecciones Rápidas', enabled: true },
+            { id: 't2', name: 'Moda al Día', enabled: true },
+            { id: 't3', name: 'Costuras Finas', enabled: false }
+        ];
+
+        function App() {
+            const [activeKey, setActiveKey] = useState('1');
+            const [orderStatus, setOrderStatus] = useState('DRAFT'); // DRAFT, CONFIRMED, CUT
+            
+            // Order State
+            const [orderInfo, setOrderInfo] = useState({ number: '293891989', yield: 3.5, length: 8.31 });
+            const [baseConfig, setBaseConfig] = useState([]); // {model, size, pieces}
+            const [orderColors, setOrderColors] = useState([]); // {id, name, stock, layers, detail: []}
+            const [assignments, setAssignments] = useState([]); // {workshopId, details: []}
+
+            // Initialize base config
+            useEffect(() => {
+                const initial = [];
+                INITIAL_MODELS.forEach(m => {
+                    INITIAL_SIZES.forEach(s => {
+                        initial.push({ model: m, size: s, pieces: (m === 'LILI' && s === 'LXL') ? 2 : 1 });
+                    });
+                });
+                setBaseConfig(initial);
+                
+                // Seed some colors
+                setOrderColors([
+                    { id: 'c1', name: 'NEGRO', stock: 460.1, layers: 40, detail: JSON.parse(JSON.stringify(initial)) },
+                    { id: 'c2', name: 'CREMA', stock: 373.6, layers: 35, detail: JSON.parse(JSON.stringify(initial)) }
+                ]);
+            }, []);
+
+            const totalCutPerCombo = useMemo(() => {
+                const totals = {};
+                orderColors.forEach(c => {
+                    c.detail.forEach(d => {
+                        const key = `${d.model}-${d.size}`;
+                        totals[key] = (totals[key] || 0) + (d.pieces * c.layers);
+                    });
+                });
+                return totals;
+            }, [orderColors]);
+
+            const assignedPerCombo = useMemo(() => {
+                const totals = {};
+                assignments.forEach(a => {
+                    a.details.forEach(d => {
+                        const key = `${d.model}-${d.size}`;
+                        totals[key] = (totals[key] || 0) + d.qty;
+                    });
+                });
+                return totals;
+            }, [assignments]);
+
+            const handleConfirm = () => {
+                setOrderStatus('CONFIRMED');
+                message.success('Orden confirmada. Inventario comprometido.');
+            };
+
+            const handleFinalize = () => {
+                setOrderStatus('CUT');
+                message.success('Orden finalizada (Estado: CORTADA).');
+            };
+
+            return (
+                <Layout className="app-layout">
+                    <Sider breakpoint="lg" collapsedWidth="0">
+                        <div className="logo">
+                            <i data-lucide="scissors"></i> BREINER
+                        </div>
+                        <Menu theme="dark" mode="inline" defaultSelectedKeys={['4']} items={[
+                            { key: '1', icon: <i data-lucide="layout-dashboard" style={{width: 16}}></i>, label: 'Dashboard' },
+                            { key: '2', icon: <i data-lucide="database" style={{width: 16}}></i>, label: 'Maestros' },
+                            { key: '3', icon: <i data-lucide="inbox" style={{width: 16}}></i>, label: 'Inventario' },
+                            { key: '4', icon: <i data-lucide="scissors" style={{width: 16}}></i>, label: 'Órdenes de Corte' },
+                            { key: '5', icon: <i data-lucide="bar-chart-3" style={{width: 16}}></i>, label: 'Reportes' },
+                        ]} />
+                    </Sider>
+                    <Layout>
+                        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Breadcrumb items={[{ title: 'Home' }, { title: 'Órdenes' }, { title: orderInfo.number }]} />
+                            <Space>
+                                <Tag color={orderStatus === 'DRAFT' ? 'blue' : orderStatus === 'CONFIRMED' ? 'green' : 'gold'}>
+                                    {orderStatus}
+                                </Tag>
+                                <Button icon={<i data-lucide="printer" style={{width:14, verticalAlign:'middle'}}></i>}>Imprimir</Button>
+                            </Space>
+                        </Header>
+                        <Content className="content">
+                            <Tabs activeKey={activeKey} onChange={setActiveKey} items={[
+                                {
+                                    key: '1',
+                                    label: '1. Datos y Config Base',
+                                    children: (
+                                        <div className="tab-content">
+                                            <Row gutter={24}>
+                                                <Col span={8}>
+                                                    <Card title="Generales" className="stat-card">
+                                                        <Form layout="vertical">
+                                                            <Form.Item label="Nº de Orden"><Input value={orderInfo.number} disabled={orderStatus !== 'DRAFT'} /></Form.Item>
+                                                            <Form.Item label="Rendimiento (m/kg)"><InputNumber style={{width:'100%'}} value={orderInfo.yield} disabled={orderStatus !== 'DRAFT'} onChange={v => setOrderInfo({...orderInfo, yield: v})} /></Form.Item>
+                                                            <Form.Item label="Largo Trazo (m)"><InputNumber style={{width:'100%'}} value={orderInfo.length} disabled={orderStatus !== 'DRAFT'} onChange={v => setOrderInfo({...orderInfo, length: v})} /></Form.Item>
+                                                        </Form>
+                                                    </Card>
+                                                </Col>
+                                                <Col span={16}>
+                                                    <Card title="Piezas por Capa (Base)" className="stat-card">
+                                                        <Table 
+                                                            dataSource={baseConfig} 
+                                                            pagination={false} 
+                                                            size="small"
+                                                            columns={[
+                                                                { title: 'Modelo', dataIndex: 'model' },
+                                                                { title: 'Talla', dataIndex: 'size' },
+                                                                { 
+                                                                    title: 'Piezas/Capa', 
+                                                                    render: (_, record, idx) => (
+                                                                        <InputNumber 
+                                                                            value={record.pieces} 
+                                                                            disabled={orderStatus !== 'DRAFT'}
+                                                                            onChange={v => {
+                                                                                const newBase = [...baseConfig];
+                                                                                newBase[idx].pieces = v;
+                                                                                setBaseConfig(newBase);
+                                                                                // Sync to colors that aren't personalized yet
+                                                                                const newColors = orderColors.map(c => ({...c, detail: JSON.parse(JSON.stringify(newBase))}));
+                                                                                setOrderColors(newColors);
+                                                                            }} 
+                                                                        />
+                                                                    ) 
+                                                                }
+                                                            ]} 
+                                                        />
+                                                    </Card>
+                                                </Col>
+                                            </Row>
+                                            <div style={{marginTop: 24, textAlign: 'right'}}>
+                                                <Button type="primary" onClick={() => setActiveKey('2')}>Siguiente: Colores <i data-lucide="chevron-right" style={{width:16, marginLeft:8}}></i></Button>
+                                            </div>
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: '2',
+                                    label: '2. Colores y Tendido',
+                                    children: (
+                                        <div className="tab-content">
+                                            <Card title="Tendido por Color (Personalización habilitada)" className="stat-card">
+                                                <Table 
+                                                    dataSource={orderColors}
+                                                    expandable={{
+                                                        expandedRowRender: (record, idx) => (
+                                                            <div style={{padding: '10px 50px'}}>
+                                                                <h4>Personalización de piezas para {record.name}</h4>
+                                                                <Table 
+                                                                    dataSource={record.detail} 
+                                                                    pagination={false} 
+                                                                    size="small" 
+                                                                    columns={[
+                                                                        { title: 'Modelo', dataIndex: 'model' },
+                                                                        { title: 'Talla', dataIndex: 'size' },
+                                                                        { title: 'Piezas/Capa', render: (_, r, ridx) => (
+                                                                            <InputNumber value={r.pieces} onChange={v => {
+                                                                                const newColors = [...orderColors];
+                                                                                newColors[idx].detail[ridx].pieces = v;
+                                                                                setOrderColors(newColors);
+                                                                            }} />
+                                                                        )}
+                                                                    ]}
+                                                                />
+                                                            </div>
+                                                        )
+                                                    }}
+                                                    columns={[
+                                                        { title: 'Color', dataIndex: 'name', render: (t) => <b>{t}</b> },
+                                                        { title: 'Stock (kg)', dataIndex: 'stock', render: (t) => <span className="stock-val">{t}</span> },
+                                                        { title: 'Capas', render: (_, r, idx) => <InputNumber value={r.layers} onChange={v => {
+                                                            const newColors = [...orderColors];
+                                                            newColors[idx].layers = v;
+                                                            setOrderColors(newColors);
+                                                        }} /> },
+                                                        { 
+                                                            title: 'Consumo (kg)', 
+                                                            render: (_, r) => <span className="consumption-val">{((orderInfo.length * r.layers) / orderInfo.yield).toFixed(2)}</span> 
+                                                        },
+                                                        { 
+                                                            title: 'Saldo Final', 
+                                                            render: (_, r) => {
+                                                                const saldo = (r.stock - ((orderInfo.length * r.layers) / orderInfo.yield)).toFixed(2);
+                                                                return <Tag color={saldo < 0 ? 'red' : 'green'}>{saldo} kg</Tag>
+                                                            }
+                                                        }
+                                                    ]}
+                                                />
+                                            </Card>
+                                            <div style={{marginTop: 24, textAlign: 'right'}}>
+                                                <Button onClick={() => setActiveKey('1')}>Anterior</Button>
+                                                <Button type="primary" style={{marginLeft: 8}} onClick={() => setActiveKey('3')}>Siguiente: Confirmación</Button>
+                                            </div>
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: '3',
+                                    label: '3. Confirmación y Corte',
+                                    children: (
+                                        <div className="tab-content">
+                                            <Row gutter={24}>
+                                                <Col span={12}>
+                                                    <Card title="Resumen de Totales a Cortar" className="stat-card">
+                                                        <Table 
+                                                            dataSource={Object.entries(totalCutPerCombo).map(([k, v]) => ({ key: k, model: k.split('-')[0], size: k.split('-')[1], total: v }))}
+                                                            pagination={false}
+                                                            size="small"
+                                                            columns={[
+                                                                { title: 'Modelo', dataIndex: 'model' },
+                                                                { title: 'Talla', dataIndex: 'size' },
+                                                                { title: 'Total Piezas', dataIndex: 'total', render: (t) => <b>{t}</b> }
+                                                            ]}
+                                                        />
+                                                    </Card>
+                                                </Col>
+                                                <Col span={12}>
+                                                    <Card title="Acciones de Estado" className="stat-card">
+                                                        <Space direction="vertical" style={{width:'100%'}}>
+                                                            {orderStatus === 'DRAFT' && (
+                                                                <Button type="primary" block size="large" onClick={handleConfirm}>CONFIRMAR CORTE</Button>
+                                                            )}
+                                                            {orderStatus === 'CONFIRMED' && (
+                                                                <Button type="primary" block size="large" style={{background: '#faad14'}} onClick={handleFinalize}>MARCAR COMO CORTADA (Finalizar)</Button>
+                                                            )}
+                                                            {orderStatus === 'CUT' && (
+                                                                <div style={{textAlign:'center'}}>
+                                                                    <Badge status="success" text="Orden Finalizada" />
+                                                                    <p>La orden está lista para asignación a talleres.</p>
+                                                                </div>
+                                                            )}
+                                                        </Space>
+                                                    </Card>
+                                                </Col>
+                                            </Row>
+                                            <div style={{marginTop: 24, textAlign: 'right'}}>
+                                                {orderStatus !== 'DRAFT' && <Button type="primary" onClick={() => setActiveKey('4')}>Ir a Asignación de Talleres <i data-lucide="truck" style={{width:16, marginLeft:8}}></i></Button>}
+                                            </div>
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: '4',
+                                    label: '4. Asignación a Talleres',
+                                    disabled: orderStatus === 'DRAFT',
+                                    children: (
+                                        <div className="tab-content">
+                                            <Space style={{marginBottom: 16}}>
+                                                <Select 
+                                                    placeholder="Seleccionar Taller" 
+                                                    style={{width: 250}}
+                                                    onChange={(val) => {
+                                                        const workshop = INITIAL_WORKSHOPS.find(w => w.id === val);
+                                                        if (!workshop.enabled) {
+                                                            message.warning('Taller deshabilitado');
+                                                            return;
+                                                        }
+                                                        if (assignments.find(a => a.workshopId === val)) {
+                                                            message.warning('Taller ya agregado');
+                                                            return;
+                                                        }
+                                                        const details = Object.entries(totalCutPerCombo).map(([k, v]) => ({ model: k.split('-')[0], size: k.split('-')[1], qty: 0 }));
+                                                        setAssignments([...assignments, { workshopId: val, name: workshop.name, details }]);
+                                                    }}
+                                                >
+                                                    {INITIAL_WORKSHOPS.map(w => <Select.Option key={w.id} value={w.id} disabled={!w.enabled}>{w.name}</Select.Option>)}
+                                                </Select>
+                                            </Space>
+
+                                            {assignments.map((a, aidx) => (
+                                                <Card key={a.workshopId} title={`Asignación: ${a.name}`} extra={<Button type="link" danger onClick={() => setAssignments(assignments.filter((_, i) => i !== aidx))}>Eliminar</Button>} style={{marginBottom: 20}}>
+                                                    <Table 
+                                                        dataSource={a.details} 
+                                                        pagination={false} 
+                                                        size="small"
+                                                        columns={[
+                                                            { title: 'Modelo', dataIndex: 'model' },
+                                                            { title: 'Talla', dataIndex: 'size' },
+                                                            { title: 'Cante Cortada', render: (_, r) => totalCutPerCombo[`${r.model}-${r.size}`] },
+                                                            { title: 'Ya Asignado', render: (_, r) => assignedPerCombo[`${r.model}-${r.size}`] - r.qty },
+                                                            { title: 'Cant. a Enviar', render: (_, r, ridx) => (
+                                                                <InputNumber 
+                                                                    value={r.qty} 
+                                                                    min={0}
+                                                                    onChange={v => {
+                                                                        const newAssign = [...assignments];
+                                                                        const comboKey = `${r.model}-${r.size}`;
+                                                                        const otherAssigned = assignedPerCombo[comboKey] - r.qty;
+                                                                        if (v + otherAssigned > totalCutPerCombo[comboKey]) {
+                                                                            message.error('La cantidad supera el total cortado');
+                                                                            return;
+                                                                        }
+                                                                        newAssign[aidx].details[ridx].qty = v;
+                                                                        setAssignments(newAssign);
+                                                                    }}
+                                                                />
+                                                            )},
+                                                            { title: 'Validación', render: (_, r) => {
+                                                                const comboKey = `${r.model}-${r.size}`;
+                                                                const percent = (assignedPerCombo[comboKey] / totalCutPerCombo[comboKey]) * 100;
+                                                                return <Progress percent={Math.round(percent)} size="small" status={percent > 100 ? 'exception' : 'active'} />
+                                                            }}
+                                                        ]}
+                                                    />
+                                                </Card>
+                                            ))}
+                                            <div style={{textAlign: 'right'}}>
+                                                <Button type="primary" size="large">Guardar Asignaciones</Button>
+                                            </div>
+                                        </div>
+                                    )
+                                }
+                            ]} />
+                        </Content>
+                    </Layout>
+                </Layout>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+        
+        // Initialize Lucide icons
+        setTimeout(() => { if (window.lucide) window.lucide.createIcons(); }, 500);
+    </script>
+</body>
+</html>
