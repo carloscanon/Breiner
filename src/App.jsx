@@ -288,7 +288,14 @@ export default function App() {
                       <Select
                         placeholder="Seleccionar tela"
                         value={orderInfo.fabricId}
-                        onChange={v => setOrderInfo({...orderInfo, fabricId: v})}
+                        onChange={v => {
+                          const selectedFabric = allFabrics.find(f => f.id === v);
+                          setOrderInfo({
+                            ...orderInfo, 
+                            fabricId: v,
+                            yield: selectedFabric ? selectedFabric.yield_m_kg : 3.5
+                          });
+                        }}
                         style={{ width: '100%' }}
                         allowClear
                       >
@@ -304,7 +311,7 @@ export default function App() {
                         ))}
                       </Select>
                     </Form.Item>
-                    <Form.Item label="Rendimiento (m/kg)"><InputNumber style={{width:'100%'}} value={orderInfo.yield} onChange={v => setOrderInfo({...orderInfo, yield: v})} /></Form.Item>
+                    <Form.Item label="Rendimiento (m/kg)"><InputNumber style={{width:'100%'}} disabled value={orderInfo.yield} onChange={v => setOrderInfo({...orderInfo, yield: v})} /></Form.Item>
                     <Form.Item label="Largo Trazo (m)"><InputNumber style={{width:'100%'}} value={orderInfo.length} onChange={v => setOrderInfo({...orderInfo, length: v})} /></Form.Item>
                     <Form.Item label="Cortador Responsable"><Input value={orderInfo.cutBy} onChange={e => setOrderInfo({...orderInfo, cutBy: e.target.value})} placeholder="Nombre del cortador" /></Form.Item>
                   </Form>
