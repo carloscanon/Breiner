@@ -1,16 +1,1402 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Breiner | Sistema de Gestión de Corte</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-  </head>
-  <body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breiner - Gestión Textil Pro</title>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Ant Design -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+    <script src="https://unpkg.com/antd@5.11.1/dist/antd.min.js"></script>
+    <!-- Recharts -->
+    <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    <!-- Antd Icons -->
+    <script src="https://unpkg.com/@ant-design/icons@5.2.6/dist/index.umd.js"></script>
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+        :root {
+            --primary-green: #00b96b;
+            --light-green: #e6f7eb;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-radius-lg: 20px;
+            --border-radius-md: 12px;
+        }
+        body { margin: 0; padding: 0; background-color: var(--bg-color); font-family: 'Inter', sans-serif; color: var(--text-main); }
+        .text-title { font-family: 'Outfit', sans-serif; font-weight: 600; color: var(--text-main); margin-bottom: 4px; }
+        .text-subtitle { color: var(--text-muted); font-size: 0.9rem; margin-top: 0; }
+        .d-card { border-radius: var(--border-radius-lg) !important; box-shadow: 0 4px 20px rgba(0,0,0,0.03) !important; border: 1px solid rgba(0,0,0,0.02) !important; }
+        .ant-layout-sider-children { background: var(--card-bg) !important; }
+        .ant-menu-item-selected { background-color: var(--light-green) !important; color: var(--primary-green) !important; font-weight: 600; }
+        .ant-menu-item-selected .anticon { color: var(--primary-green) !important; }
+        .ant-btn-primary { background-color: var(--primary-green) !important; box-shadow: 0 4px 12px rgba(0, 185, 107, 0.2) !important; }
+        .logo { padding: 24px 20px; display: flex; alignItems: center; gap: 12px; font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--text-main); letter-spacing: -0.5px; }
+    </style>
+</head>
+<body>
+    <div id="error-log" style="color: red; padding: 20px; font-family: monospace; white-space: pre-wrap; z-index: 9999; position: relative;"></div>
+    <script>
+        window.onerror = function(msg, url, line, col, error) {
+            document.getElementById('error-log').innerHTML += 'Error: ' + msg + '\nLine: ' + line + '\n\n';
+        };
+        const oldError = console.error;
+        console.error = function(...args) {
+            document.getElementById('error-log').innerHTML += 'Console Error:\n' + args.join('\n') + '\n\n';
+            oldError.apply(console, args);
+        };
+    </script>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+    <script type="text/babel">
+        const { Layout, Menu, Breadcrumb, theme, Card, Col, Row, Statistic, Table, Button, Tabs, Form, Input, InputNumber, Select, Badge, Tag, Space, Modal, message, Progress, Typography, ConfigProvider, Spin } = antd;
+        const { Header, Content, Sider } = Layout;
+        const { useState, useEffect, useMemo } = React;
+        const { Title, Text } = Typography;
+        
+        // Recharts
+        const { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } = window.Recharts;
+        
+        // Antd Icons
+        const { DashboardOutlined, ScissorOutlined, TruckOutlined, DatabaseOutlined, PrinterOutlined, BarChartOutlined, ArrowLeftOutlined, CheckCircleOutlined, ClockCircleOutlined, PlusOutlined, EditOutlined, DeleteOutlined, BgColorsOutlined, SkinOutlined, FontSizeOutlined, ShopOutlined, ExperimentOutlined, FireOutlined, ReloadOutlined, EyeOutlined, ArrowUpOutlined, ArrowDownOutlined, SwapOutlined } = icons;
+
+        // Supabase Init
+        const SUPABASE_URL = 'https://veucaiwmgtvigeyehutm.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_rVvGePyy6si9vx_Kdm6ixg_gRQDBJDk';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // --- COMPONENTS ---
+        // --- Dashboard.jsx ---
+function Dashboard() {
+  const [loading, setLoading]     = useState(true);
+  const [orders, setOrders]       = useState([]);
+  const [movements, setMovements] = useState([]);
+  const [stock, setStock]         = useState([]);
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      setLoading(true);
+      const [{ data: ords }, { data: movs }, { data: cols }] = await Promise.all([
+        supabase.from('cutting_orders').select('*, fabrics(name)').order('created_at', { ascending: false }),
+        supabase.from('inventory_movements').select('*, colors(name)').order('created_at', { ascending: false }).limit(50),
+        supabase.from('colors').select('*, fabrics(name)'),
+      ]);
+      setOrders(ords || []);
+      setMovements(movs || []);
+
+      // Build stock
+      const map = {};
+      (cols || []).forEach(c => { map[c.id] = { name: c.name, balance: c.stock_initial_kg || 0 }; });
+      (movs || []).forEach(m => {
+        if (!map[m.color_id]) return;
+        map[m.color_id].balance += m.type === 'CONSUMPTION' ? -m.quantity : m.quantity;
+      });
+      setStock(Object.values(map).sort((a, b) => a.balance - b.balance).slice(0, 6));
+      setLoading(false);
+    };
+    fetchAll();
+  }, []);
+
+  if (loading) return <div style={{ textAlign: 'center', padding: 80 }}><Spin size="large" /></div>;
+
+  const totalOrders    = orders.length;
+  const draftOrders    = orders.filter(o => o.status === 'DRAFT').length;
+  const confirmedOrders = orders.filter(o => o.status === 'CONFIRMED').length;
+  const cutOrders      = orders.filter(o => o.status === 'CUT').length;
+
+  // Monthly chart data from orders
+  const monthlyMap = {};
+  orders.forEach(o => {
+    const month = (o.date || o.created_at || '').slice(0, 7);
+    if (!month) return;
+    if (!monthlyMap[month]) monthlyMap[month] = { month, ordenes: 0 };
+    monthlyMap[month].ordenes += 1;
+  });
+  const chartData = Object.values(monthlyMap).sort((a, b) => a.month.localeCompare(b.month)).slice(-6);
+
+  // Income vs consumption for bar chart
+  const incomeTotal     = movements.filter(m => m.type === 'INCOME').reduce((s, m) => s + m.quantity, 0);
+  const consumptionTotal = movements.filter(m => m.type === 'CONSUMPTION').reduce((s, m) => s + m.quantity, 0);
+
+  const STATUS_COLOR = { DRAFT: 'blue', CONFIRMED: 'orange', CUT: 'green' };
+  const STATUS_LABEL = { DRAFT: 'Borrador', CONFIRMED: 'Confirmada', CUT: 'Cortada' };
+
+  return (
+    <div style={{ background: '#f8fafc', borderRadius: 16 }}>
+      <div style={{ marginBottom: 24 }}>
+        <Title level={3} style={{ margin: 0 }}>Dashboard de Producción</Title>
+        <Text type="secondary">Resumen en tiempo real del sistema</Text>
+      </div>
+
+      {/* KPI Cards */}
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        {[
+          { title: 'Total Órdenes',  value: totalOrders,     icon: <DatabaseOutlined />,     color: '#1e293b' },
+          { title: 'Borradores',     value: draftOrders,     icon: <ClockCircleOutlined />,   color: '#1890ff' },
+          { title: 'Confirmadas',    value: confirmedOrders, icon: <CheckCircleOutlined />,   color: '#fa8c16' },
+          { title: 'Cortadas',       value: cutOrders,       icon: <ScissorOutlined />,       color: '#00b96b' },
+        ].map(k => (
+          <Col span={6} key={k.title}>
+            <Card style={{ borderRadius: 16, borderTop: `4px solid ${k.color}` }}>
+              <Space>
+                <div style={{ fontSize: 28, color: k.color }}>{k.icon}</div>
+                <Statistic title={k.title} value={k.value} valueStyle={{ color: k.color, fontWeight: 700 }} />
+              </Space>
+            </Card>
+          </Col>
+        ))}
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        {/* Orders over time */}
+        <Col span={14}>
+          <Card title="Órdenes por Mes" style={{ borderRadius: 16 }}>
+            <ResponsiveContainer width="100%" height={220}>
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="cOrd" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#00b96b" stopOpacity={0.8} />
+                    <stop offset="95%" stopColor="#00b96b" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} />
+                <YAxis hide />
+                <Tooltip />
+                <Area type="monotone" dataKey="ordenes" stroke="#00b96b" fill="url(#cOrd)" strokeWidth={3} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+
+        {/* Stock kg balance */}
+        <Col span={10}>
+          <Card title="Stock por Color (kg)" style={{ borderRadius: 16 }}>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={stock} layout="vertical">
+                <XAxis type="number" hide />
+                <YAxis type="category" dataKey="name" width={90} axisLine={false} tickLine={false} style={{ fontSize: 11 }} />
+                <Tooltip formatter={v => [`${parseFloat(v).toFixed(1)} kg`]} />
+                <Bar dataKey="balance" fill="#00b96b" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* Recent orders table */}
+      <Card title="Órdenes Recientes" style={{ borderRadius: 16 }}>
+        <Table
+          dataSource={orders.slice(0, 8)}
+          rowKey="id"
+          pagination={false}
+          size="small"
+          columns={[
+            { title: 'Orden #', dataIndex: 'order_number', render: v => <Text strong code>{v}</Text> },
+            { title: 'Fecha', dataIndex: 'date' },
+            { title: 'Tela', render: (_, r) => r.fabrics?.name || '-' },
+            { title: 'Largo', dataIndex: 'layout_length', render: v => `${v} m` },
+            { title: 'Cortador', dataIndex: 'cut_by', render: v => v || '-' },
+            { title: 'Estado', dataIndex: 'status', render: v => <Tag color={STATUS_COLOR[v]}>{STATUS_LABEL[v]}</Tag> },
+          ]}
+        />
+      </Card>
+    </div>
+  );
+}
+
+// --- InventoryManager.jsx ---
+const TYPE_CONFIG = {
+  INCOME:      { label: 'Entrada',  color: 'green',  sign: '+' },
+  CONSUMPTION: { label: 'Consumo',  color: 'red',    sign: '-' },
+  ADJUSTMENT:  { label: 'Ajuste',   color: 'orange', sign: '±' },
+};
+
+function InventoryManager() {
+  const [movements, setMovements] = useState([]);
+  const [colors, setColors]       = useState([]);
+  const [stock, setStock]         = useState([]);
+  const [loading, setLoading]     = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
+
+  const fetchData = async () => {
+    setLoading(true);
+    const [{ data: movs }, { data: cols }] = await Promise.all([
+      supabase.from('inventory_movements')
+        .select('*, colors(name, stock_initial_kg, fabrics(name))')
+        .order('created_at', { ascending: false }),
+      supabase.from('colors')
+        .select('*, fabrics(name)')
+        .order('name'),
+    ]);
+    const movList  = movs  || [];
+    const colList  = cols  || [];
+    setMovements(movList);
+    setColors(colList);
+
+    // Calculate running stock per color
+    const stockMap = {};
+    colList.forEach(c => {
+      stockMap[c.id] = { id: c.id, name: c.name, fabric: c.fabrics?.name, balance: c.stock_initial_kg || 0 };
+    });
+    movList.forEach(m => {
+      if (!stockMap[m.color_id]) return;
+      const delta = m.type === 'CONSUMPTION' ? -m.quantity : m.quantity;
+      stockMap[m.color_id].balance += delta;
+    });
+    setStock(Object.values(stockMap));
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSave = async (values) => {
+    const { error } = await supabase.from('inventory_movements').insert([values]);
+    if (!error) {
+      message.success('Movimiento registrado');
+      setIsModalOpen(false);
+      form.resetFields();
+      fetchData();
+    } else {
+      message.error('Error al registrar: ' + error.message);
+    }
+  };
+
+  const totalKg = stock.reduce((s, c) => s + (c.balance || 0), 0);
+  const lowStock = stock.filter(c => c.balance < 50).length;
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <Title level={4} style={{ margin: 0 }}>Gestión de Inventario</Title>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setIsModalOpen(true); }}>
+          Registrar Movimiento
+        </Button>
+      </div>
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Col span={8}>
+          <Card style={{ borderTop: '3px solid #00b96b', borderRadius: 12 }}>
+            <Statistic title="Stock Total (kg)" value={totalKg.toFixed(2)} suffix="kg" valueStyle={{ color: '#00b96b' }} />
+          </Card>
+        </Col>
+        <Col span={8}>
+          <Card style={{ borderTop: '3px solid #fa8c16', borderRadius: 12 }}>
+            <Statistic title="Colores con Stock Bajo (<50kg)" value={lowStock} valueStyle={{ color: '#fa8c16' }} />
+          </Card>
+        </Col>
+        <Col span={8}>
+          <Card style={{ borderTop: '3px solid #1890ff', borderRadius: 12 }}>
+            <Statistic title="Total Movimientos" value={movements.length} valueStyle={{ color: '#1890ff' }} />
+          </Card>
+        </Col>
+      </Row>
+
+      <Card title="Stock Actual por Color" style={{ borderRadius: 12, marginBottom: 24 }}>
+        <Table
+          dataSource={stock}
+          rowKey="id"
+          size="small"
+          pagination={{ pageSize: 8 }}
+          columns={[
+            { title: 'Color', dataIndex: 'name' },
+            { title: 'Tela', dataIndex: 'fabric', render: v => v || '-' },
+            {
+              title: 'Balance (kg)', dataIndex: 'balance',
+              sorter: (a, b) => a.balance - b.balance,
+              render: v => {
+                const val = parseFloat(v || 0).toFixed(2);
+                const color = v < 0 ? 'red' : v < 50 ? 'orange' : 'green';
+                return <Tag color={color}>{val} kg</Tag>;
+              }
+            },
+          ]}
+        />
+      </Card>
+
+      <Card title="Historial de Movimientos" style={{ borderRadius: 12 }}>
+        <Table
+          dataSource={movements}
+          rowKey="id"
+          loading={loading}
+          pagination={{ pageSize: 10 }}
+          columns={[
+            { title: 'Fecha', dataIndex: 'created_at', render: v => new Date(v).toLocaleDateString('es-CO') },
+            { title: 'Color', render: (_, r) => r.colors?.name || '-' },
+            { title: 'Tela',  render: (_, r) => r.colors?.fabrics?.name || '-' },
+            {
+              title: 'Tipo', dataIndex: 'type',
+              render: v => { const c = TYPE_CONFIG[v]; return <Tag color={c?.color}>{c?.label}</Tag>; }
+            },
+            {
+              title: 'Cantidad', dataIndex: 'quantity',
+              render: (v, r) => {
+                const cfg = TYPE_CONFIG[r.type];
+                const color = r.type === 'CONSUMPTION' ? '#ff4d4f' : '#52c41a';
+                return <Text strong style={{ color }}>{cfg?.sign}{v} kg</Text>;
+              }
+            },
+            { title: 'Descripción',   dataIndex: 'description',   render: v => v || '-' },
+            { title: 'Doc. Referencia', dataIndex: 'reference_doc', render: v => v || '-' },
+            { title: 'Registrado por', dataIndex: 'created_by',    render: v => v || '-' },
+          ]}
+        />
+      </Card>
+
+      <Modal
+        title="Registrar Movimiento de Inventario"
+        open={isModalOpen}
+        onCancel={() => setIsModalOpen(false)}
+        onOk={() => form.submit()}
+      >
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item name="color_id" label="Color" rules={[{ required: true }]}>
+            <Select showSearch optionFilterProp="children" placeholder="Seleccionar color">
+              {colors.map(c => (
+                <Select.Option key={c.id} value={c.id}>{c.name} — {c.fabrics?.name}</Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item name="type" label="Tipo de Movimiento" rules={[{ required: true }]}>
+            <Select>
+              <Select.Option value="INCOME"><ArrowUpOutlined style={{ color: 'green' }} /> Entrada de Stock</Select.Option>
+              <Select.Option value="CONSUMPTION"><ArrowDownOutlined style={{ color: 'red' }} /> Consumo</Select.Option>
+              <Select.Option value="ADJUSTMENT"><SwapOutlined style={{ color: 'orange' }} /> Ajuste</Select.Option>
+            </Select>
+          </Form.Item>
+          <Form.Item name="quantity" label="Cantidad (kg)" rules={[{ required: true }]}>
+            <InputNumber style={{ width: '100%' }} min={0.01} step={0.1} />
+          </Form.Item>
+          <Form.Item name="description" label="Descripción">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+          <Form.Item name="reference_doc" label="Documento de Referencia">
+            <Input placeholder="Ej: Factura #001, Remisión #045" />
+          </Form.Item>
+          <Form.Item name="created_by" label="Registrado por">
+            <Input placeholder="Nombre del responsable" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+// --- MastersManager.jsx ---
+function MastersManager() {
+  return (
+    <Tabs 
+      defaultActiveKey="fabrics"
+      items={[
+        { key: 'fabrics', label: <span><ExperimentOutlined /> Telas</span>, children: <FabricMaster /> },
+        { key: 'colors', label: <span><BgColorsOutlined /> Colores</span>, children: <ColorMaster /> },
+        { key: 'models', label: <span><SkinOutlined /> Modelos</span>, children: <ModelMaster /> },
+        { key: 'sizes', label: <span><FontSizeOutlined /> Tallas</span>, children: <SizeMaster /> },
+        { key: 'workshops', label: <span><ShopOutlined /> Talleres</span>, children: <WorkshopMaster /> },
+      ]}
+    />
+  );
+}
+
+// --- Fabric Master ---
+function FabricMaster() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
+  const [editingId, setEditingId] = useState(null);
+
+  const fetchData = async () => {
+    setLoading(true);
+    const { data: fabrics, error } = await supabase.from('fabrics').select('*').order('name');
+    if (error) message.error('Error al cargar telas');
+    else setData(fabrics);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSave = async (values) => {
+    const { error } = editingId 
+      ? await supabase.from('fabrics').update(values).eq('id', editingId)
+      : await supabase.from('fabrics').insert([values]);
+
+    if (error) message.error('Error al guardar');
+    else {
+      message.success('Guardado correctamente');
+      setIsModalOpen(false);
+      fetchData();
+    }
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>
+          Agregar Tela
+        </Button>
+      </div>
+      <Table 
+        dataSource={data} 
+        loading={loading} 
+        rowKey="id"
+        columns={[
+          { title: 'Nombre', dataIndex: 'name', key: 'name' },
+          { title: 'Rendimiento (m/kg)', dataIndex: 'yield_m_kg', key: 'yield' },
+          { title: 'Ancho (m)', dataIndex: 'width', key: 'width' },
+          { 
+            title: 'Acciones', 
+            render: (_, record) => (
+              <Space>
+                <Button icon={<EditOutlined />} onClick={() => { setEditingId(record.id); form.setFieldsValue(record); setIsModalOpen(true); }} />
+              </Space>
+            )
+          }
+        ]}
+      />
+      <Modal 
+        title={editingId ? 'Editar Tela' : 'Nueva Tela'} 
+        open={isModalOpen} 
+        onCancel={() => setIsModalOpen(false)}
+        onOk={() => form.submit()}
+      >
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="yield_m_kg" label="Rendimiento (m/kg)" rules={[{ required: true }]}><Input type="number" step="0.01" /></Form.Item>
+          <Form.Item name="width" label="Ancho (m)"><Input type="number" step="0.01" /></Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+// --- Color Master ---
+function ColorMaster() {
+  const [data, setData] = useState([]);
+  const [fabrics, setFabrics] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
+  const [editingId, setEditingId] = useState(null);
+
+  const fetchData = async () => {
+    const { data: colors } = await supabase.from('colors').select('*, fabrics(name)').order('name');
+    const { data: fabs } = await supabase.from('fabrics').select('id, name');
+    setData(colors || []);
+    setFabrics(fabs || []);
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSave = async (values) => {
+    const { error } = editingId 
+      ? await supabase.from('colors').update(values).eq('id', editingId)
+      : await supabase.from('colors').insert([values]);
+
+    if (error) message.error('Error al guardar');
+    else { fetchData(); setIsModalOpen(false); message.success('Color guardado'); }
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>
+          Agregar Color
+        </Button>
+      </div>
+      <Table 
+        dataSource={data} 
+        rowKey="id"
+        columns={[
+          { title: 'Color', dataIndex: 'name' },
+          { title: 'Tela Asociada', render: (_, r) => r.fabrics?.name || 'N/A' },
+          { title: 'Código Hex', dataIndex: 'hex_code', render: (val) => <Tag color={val}>{val}</Tag> },
+          { title: 'Acciones', render: (_, r) => <Button icon={<EditOutlined />} onClick={() => { setEditingId(r.id); form.setFieldsValue(r); setIsModalOpen(true); }} /> }
+        ]}
+      />
+      <Modal title="Color" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
+          <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="fabric_id" label="Tela" rules={[{ required: true }]}>
+            <Select>
+              {fabrics.map(f => <Select.Option key={f.id} value={f.id}>{f.name}</Select.Option>)}
+            </Select>
+          </Form.Item>
+          <Form.Item name="hex_code" label="Código Hex (#000000)"><Input /></Form.Item>
+          <Form.Item name="stock_initial_kg" label="Stock Inicial (kg)"><InputNumber style={{width:'100%'}} min={0} step={0.1} /></Form.Item>
+          <Form.Item name="is_active" label="Activo" valuePropName="checked" initialValue={true}>
+            <Switch defaultChecked />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+// --- Model Master (dedicated) ---
+function ModelMaster() {
+  const [data, setData] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
+  const [editingId, setEditingId] = useState(null);
+
+  const fetchData = async () => {
+    const { data: items } = await supabase.from('models').select('*').order('name');
+    setData(items || []);
+  };
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSave = async (values) => {
+    const { error } = editingId
+      ? await supabase.from('models').update(values).eq('id', editingId)
+      : await supabase.from('models').insert([values]);
+    if (!error) { fetchData(); setIsModalOpen(false); message.success('Modelo guardado'); }
+    else message.error('Error al guardar');
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>Agregar Modelo</Button>
+      </div>
+      <Table dataSource={data} rowKey="id" columns={[
+        { title: 'Nombre', dataIndex: 'name' },
+        { title: 'Código Ref.', dataIndex: 'reference_code', render: v => v || '-' },
+        { title: 'Descripción', dataIndex: 'description', render: v => v || '-' },
+        { title: 'Estado', dataIndex: 'is_active', render: v => v !== false ? <Tag color="green">Activo</Tag> : <Tag color="red">Inactivo</Tag> },
+        { title: 'Acciones', render: (_, r) => <Button icon={<EditOutlined />} onClick={() => { setEditingId(r.id); form.setFieldsValue(r); setIsModalOpen(true); }} /> }
+      ]} />
+      <Modal title="Modelo" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="reference_code" label="Código de Referencia"><Input placeholder="Ej: LLI-001" /></Form.Item>
+          <Form.Item name="description" label="Descripción"><Input.TextArea rows={2} /></Form.Item>
+          <Form.Item name="is_active" label="Activo" valuePropName="checked" initialValue={true}><Switch defaultChecked /></Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+function SizeMaster() {
+  const [data, setData] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
+  const [editingId, setEditingId] = useState(null);
+
+  const fetchData = async () => {
+    const { data: items } = await supabase.from('sizes').select('*').order('display_order');
+    setData(items || []);
+  };
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSave = async (values) => {
+    const { error } = editingId
+      ? await supabase.from('sizes').update(values).eq('id', editingId)
+      : await supabase.from('sizes').insert([values]);
+    if (!error) { fetchData(); setIsModalOpen(false); message.success('Talla guardada'); }
+    else message.error('Error al guardar');
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>Agregar Talla</Button>
+      </div>
+      <Table dataSource={data} rowKey="id" columns={[
+        { title: 'Nombre', dataIndex: 'name' },
+        { title: 'Orden', dataIndex: 'display_order' },
+        { title: 'Estado', dataIndex: 'is_active', render: v => v !== false ? <Tag color="green">Activa</Tag> : <Tag color="red">Inactiva</Tag> },
+        { title: 'Acciones', render: (_, r) => <Button icon={<EditOutlined />} onClick={() => { setEditingId(r.id); form.setFieldsValue(r); setIsModalOpen(true); }} /> }
+      ]} />
+      <Modal title="Talla" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="display_order" label="Orden de visualización"><InputNumber style={{width:'100%'}} /></Form.Item>
+          <Form.Item name="is_active" label="Activa" valuePropName="checked" initialValue={true}><Switch defaultChecked /></Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+// --- Workshop Master ---
+function WorkshopMaster() {
+  const [data, setData] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
+  const [editingId, setEditingId] = useState(null);
+
+  const fetchData = async () => {
+    const { data: items } = await supabase.from('workshops').select('*').order('name');
+    setData(items || []);
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSave = async (values) => {
+    const { error } = editingId 
+      ? await supabase.from('workshops').update(values).eq('id', editingId)
+      : await supabase.from('workshops').insert([values]);
+    if (!error) { fetchData(); setIsModalOpen(false); message.success('Taller guardado'); }
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setIsModalOpen(true); }}>
+          Agregar Taller
+        </Button>
+      </div>
+      <Table 
+        dataSource={data} 
+        rowKey="id"
+        columns={[
+          { title: 'Nombre', dataIndex: 'name' },
+          { title: 'Estado', dataIndex: 'is_enabled', render: (val) => val ? <Tag color="green">Habilitado</Tag> : <Tag color="red">Deshabilitado</Tag> },
+          { title: 'Contacto', dataIndex: 'contact_info' },
+          { title: 'Teléfono', dataIndex: 'phone' },
+          { title: 'Acciones', render: (_, r) => <Button icon={<EditOutlined />} onClick={() => { setEditingId(r.id); form.setFieldsValue(r); setIsModalOpen(true); }} /> }
+        ]}
+      />
+      <Modal title="Taller" open={isModalOpen} onCancel={() => setIsModalOpen(false)} onOk={() => form.submit()}>
+        <Form form={form} layout="vertical" initialValues={{ is_enabled: true }} onFinish={handleSave}>
+          <Form.Item name="name" label="Nombre" rules={[{ required: true }]}><Input /></Form.Item>
+          <Form.Item name="nit" label="NIT"><Input placeholder="Ej: 900.123.456-7" /></Form.Item>
+          <Form.Item name="contact_info" label="Contacto"><Input /></Form.Item>
+          <Form.Item name="phone" label="Teléfono"><Input /></Form.Item>
+          <Form.Item name="email" label="Correo Electrónico"><Input type="email" /></Form.Item>
+          <Form.Item name="address" label="Dirección"><Input /></Form.Item>
+          <Form.Item name="max_capacity_pcs" label="Capacidad Máxima (piezas)"><InputNumber style={{width:'100%'}} min={0} /></Form.Item>
+          <Form.Item name="is_enabled" label="Habilitado" valuePropName="checked"><Switch /></Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
+
+// --- OrdersList.jsx ---
+const STATUS_COLOR = { DRAFT: 'blue', CONFIRMED: 'orange', CUT: 'green' };
+const STATUS_LABEL = { DRAFT: 'Borrador', CONFIRMED: 'Confirmada', CUT: 'Cortada' };
+
+function OrdersList({ onNewOrder, onOpenOrder }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchOrders = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from('cutting_orders')
+      .select('*, fabrics(name)')
+      .order('created_at', { ascending: false });
+    setOrders(data || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchOrders(); }, []);
+
+  const handleDelete = async (id) => {
+    const { error } = await supabase.from('cutting_orders').delete().eq('id', id);
+    if (!error) { message.success('Orden eliminada'); fetchOrders(); }
+    else message.error('Error al eliminar');
+  };
+
+  const handleMarkCut = async (id) => {
+    await supabase.from('cutting_orders').update({ status: 'CUT' }).eq('id', id);
+    message.success('Orden marcada como Cortada');
+    fetchOrders();
+  };
+
+  const stats = {
+    total: orders.length,
+    draft: orders.filter(o => o.status === 'DRAFT').length,
+    confirmed: orders.filter(o => o.status === 'CONFIRMED').length,
+    cut: orders.filter(o => o.status === 'CUT').length,
+  };
+
+  const statCards = [
+    { title: 'Total Órdenes', value: stats.total, color: '#1e293b' },
+    { title: 'Borradores', value: stats.draft, color: '#1890ff' },
+    { title: 'Confirmadas', value: stats.confirmed, color: '#fa8c16' },
+    { title: 'Cortadas', value: stats.cut, color: '#52c41a' },
+  ];
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <Title level={4} style={{ margin: 0 }}>Órdenes de Corte</Title>
+        <Button type="primary" size="large" icon={<PlusOutlined />} onClick={onNewOrder}>
+          Nueva Orden
+        </Button>
+      </div>
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        {statCards.map(s => (
+          <Col span={6} key={s.title}>
+            <Card style={{ borderTop: `3px solid ${s.color}`, borderRadius: 12 }}>
+              <Statistic title={s.title} value={s.value} valueStyle={{ color: s.color, fontWeight: 700 }} />
+            </Card>
+          </Col>
+        ))}
+      </Row>
+
+      <Card style={{ borderRadius: 12 }}>
+        <Table
+          dataSource={orders}
+          rowKey="id"
+          loading={loading}
+          pagination={{ pageSize: 10 }}
+          columns={[
+            {
+              title: 'Orden #', dataIndex: 'order_number',
+              render: v => <Text strong code>{v}</Text>
+            },
+            { title: 'Fecha', dataIndex: 'date' },
+            { title: 'Tela', render: (_, r) => r.fabrics?.name || <Text type="secondary">-</Text> },
+            { title: 'Largo Trazo', dataIndex: 'layout_length', render: v => `${v} m` },
+            { title: 'Rendim.', dataIndex: 'yield_used', render: v => `${v} m/kg` },
+            { title: 'Cortador', dataIndex: 'cut_by', render: v => v || '-' },
+            {
+              title: 'Estado', dataIndex: 'status',
+              render: v => <Tag color={STATUS_COLOR[v]}>{STATUS_LABEL[v]}</Tag>
+            },
+            {
+              title: 'Acciones',
+              render: (_, r) => (
+                <Space>
+                  <Button size="small" icon={<EyeOutlined />} onClick={() => onOpenOrder(r.id)}>
+                    Abrir
+                  </Button>
+                  {r.status === 'CONFIRMED' && (
+                    <Button size="small" type="primary" icon={<ScissorOutlined />} onClick={() => handleMarkCut(r.id)}>
+                      Cortada
+                    </Button>
+                  )}
+                  {r.status === 'DRAFT' && (
+                    <Popconfirm title="¿Eliminar esta orden?" onConfirm={() => handleDelete(r.id)}>
+                      <Button size="small" danger icon={<DeleteOutlined />} />
+                    </Popconfirm>
+                  )}
+                </Space>
+              )
+            }
+          ]}
+        />
+      </Card>
+    </div>
+  );
+}
+
+
+
+        // --- MAIN APP ---
+        const genOrderNumber = () => {
+  const d = new Date();
+  return `OC-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+};
+
+function App() {
+  const [mainNav, setMainNav]         = useState('orders');
+  const [orderTab, setOrderTab]       = useState('1');
+  const [orderStatus, setOrderStatus] = useState('DRAFT');
+  const [currentOrderId, setCurrentOrderId] = useState(null); // null = list, 'new' = creating, uuid = existing
+  const [saving, setSaving]           = useState(false);
+
+  const [orderInfo, setOrderInfo]     = useState({ number: '', yield: 3.5, length: 8.31, fabricId: null, cutBy: '' });
+  const [baseConfig, setBaseConfig]   = useState([]);
+  const [orderColors, setOrderColors] = useState([]);
+  const [assignments, setAssignments] = useState([]);
+  const [selectedModels, setSelectedModels] = useState([]);
+
+  // Master data
+  const [allFabrics, setAllFabrics]     = useState([]);
+  const [allModels, setAllModels]       = useState([]);
+  const [allSizes, setAllSizes]         = useState([]);
+  const [allColors, setAllColors]       = useState([]);
+  const [allWorkshops, setAllWorkshops] = useState([]);
+
+  // Tracking State
+  const [trackingOrders, setTrackingOrders] = useState([]);
+  const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
+  const [currentTrack, setCurrentTrack] = useState(null);
+
+  const fetchTracking = async () => {
+    const { data, error } = await supabase
+      .from('order_taller')
+      .select(`
+        id, status, sent_date, expected_return_date, received_date, notes,
+        cutting_orders ( order_number, date ),
+        workshops ( name )
+      `)
+      .order('created_at', { ascending: false });
+    if (!error) setTrackingOrders(data || []);
+  };
+
+  useEffect(() => {
+    const fetchMasters = async () => {
+      const [{ data: models }, { data: sizes }, { data: colors }, { data: workshops }, { data: fabrics }] = await Promise.all([
+        supabase.from('models').select('*').order('name'),
+        supabase.from('sizes').select('*').order('display_order'),
+        supabase.from('colors').select('*').order('name'),
+        supabase.from('workshops').select('*').order('name'),
+        supabase.from('fabrics').select('*').order('name'),
+      ]);
+      setAllModels(models || []);
+      setAllSizes(sizes || []);
+      setAllColors(colors || []);
+      setAllWorkshops(workshops || []);
+      setAllFabrics(fabrics || []);
+      fetchTracking();
+    };
+    fetchMasters();
+  }, []);
+
+  // Rebuild baseConfig when selected models/sizes change
+  useEffect(() => {
+    if (!allModels.length || !allSizes.length) return;
+    const selectedNames = selectedModels.map(id => allModels.find(m => m.id === id)?.name).filter(Boolean);
+    setBaseConfig(prev => {
+      const next = [];
+      selectedNames.forEach(m => {
+        allSizes.forEach(s => {
+          const key = `${m}-${s.name}`;
+          const existing = prev.find(p => p.key === key);
+          next.push(existing || { key, model: m, size: s.name, pieces: 1 });
+        });
+      });
+      return next;
+    });
+  }, [selectedModels, allModels, allSizes]);
+
+  // Rebuild orderColors when fabric or baseConfig changes
+  useEffect(() => {
+    if (!allColors.length) return;
+    const filtered = orderInfo.fabricId
+      ? allColors.filter(c => c.fabric_id === orderInfo.fabricId)
+      : allColors;
+    setOrderColors(prev => {
+      return filtered.map(c => {
+        const existing = prev.find(p => p.key === `color-${c.id}`);
+        const newDetail = baseConfig.map(bc => {
+          const ed = existing?.detail?.find(d => d.key === bc.key);
+          return ed ? { ...ed } : { ...bc };
+        });
+        return existing
+          ? { ...existing, detail: newDetail }
+          : { key: `color-${c.id}`, colorId: c.id, name: c.name, hex_code: c.hex_code, stock: c.stock_initial_kg ?? 0, layers: 0, detail: newDetail };
+      });
+    });
+  }, [allColors, baseConfig, orderInfo.fabricId]);
+
+  const totalCutPerCombo = useMemo(() => {
+    const t = {};
+    orderColors.forEach(c => {
+      c.detail.forEach(d => {
+        const key = `${d.model}-${d.size}`;
+        t[key] = (t[key] || 0) + (d.pieces * (c.layers || 0));
+      });
+    });
+    return t;
+  }, [orderColors]);
+
+  const assignedPerCombo = useMemo(() => {
+    const t = {};
+    assignments.forEach(a => {
+      a.details.forEach(d => {
+        const key = `${d.model}-${d.size}`;
+        t[key] = (t[key] || 0) + (d.qty || 0);
+      });
+    });
+    return t;
+  }, [assignments]);
+
+  // ---- NEW ORDER ----
+  const startNewOrder = () => {
+    setCurrentOrderId('new');
+    setOrderStatus('DRAFT');
+    setOrderTab('1');
+    setOrderInfo({ number: genOrderNumber(), yield: 3.5, length: 8.31, fabricId: null, cutBy: '' });
+    setBaseConfig([]);
+    setOrderColors([]);
+    setAssignments([]);
+    setSelectedModels([]);
+  };
+
+  // ---- LOAD EXISTING ORDER ----
+  const openOrder = async (orderId) => {
+    setSaving(true);
+    const [{ data: order }, { data: cfg }, { data: oc }, { data: ot }] = await Promise.all([
+      supabase.from('cutting_orders').select('*').eq('id', orderId).single(),
+      supabase.from('order_config_base').select('*, models(name), sizes(name)').eq('order_id', orderId),
+      supabase.from('order_colors').select('*, colors(name, hex_code, stock_initial_kg)').eq('order_id', orderId),
+      supabase.from('order_taller').select('*, workshops(name), order_taller_detalle(*, models(name), sizes(name))').eq('order_id', orderId),
+    ]);
+
+    setOrderInfo({ number: order.order_number, yield: order.yield_used, length: order.layout_length, fabricId: order.fabric_id, cutBy: order.cut_by || '' });
+    setOrderStatus(order.status);
+    setCurrentOrderId(orderId);
+
+    if (cfg && cfg.length > 0) {
+      const modelNames = [...new Set(cfg.map(r => r.models?.name).filter(Boolean))];
+      const modelIds   = modelNames.map(n => allModels.find(m => m.name === n)?.id).filter(Boolean);
+      setSelectedModels(modelIds);
+      setBaseConfig(cfg.map(r => ({ key: `${r.models?.name}-${r.sizes?.name}`, model: r.models?.name, size: r.sizes?.name, pieces: r.pieces_per_layer })));
+    }
+
+    if (oc && oc.length > 0) {
+      setOrderColors(oc.map(r => ({
+        key: `color-${r.color_id}`,
+        colorId: r.color_id,
+        name: r.colors?.name,
+        hex_code: r.colors?.hex_code,
+        stock: r.colors?.stock_initial_kg ?? 0,
+        layers: r.layers,
+        detail: [],
+      })));
+    }
+
+    if (ot && ot.length > 0) {
+      setAssignments(ot.map(t => ({
+        workshopId: t.workshop_id,
+        orderTallerId: t.id,
+        name: t.workshops?.name,
+        details: (t.order_taller_detalle || []).map(d => ({
+          key: `${d.models?.name}-${d.sizes?.name}`,
+          model: d.models?.name,
+          size: d.sizes?.name,
+          qty: d.quantity_assigned,
+        })),
+      })));
+    }
+    setSaving(false);
+    setOrderTab('1');
+  };
+
+  // ---- CONFIRM & SAVE ORDER ----
+  const handleConfirm = async () => {
+    if (!orderInfo.fabricId) { message.warning('Selecciona una tela antes de confirmar'); return; }
+    setSaving(true);
+    try {
+      let savedOrderId = currentOrderId !== 'new' ? currentOrderId : null;
+
+      const orderPayload = {
+        order_number: orderInfo.number,
+        date: new Date().toISOString().split('T')[0],
+        fabric_id: orderInfo.fabricId,
+        layout_length: orderInfo.length,
+        yield_used: orderInfo.yield,
+        cut_by: orderInfo.cutBy || null,
+        status: 'CONFIRMED',
+        confirmed_at: new Date().toISOString(),
+      };
+
+      if (savedOrderId) {
+        await supabase.from('cutting_orders').update(orderPayload).eq('id', savedOrderId);
+        // Clear old sub-records
+        await supabase.from('order_config_base').delete().eq('order_id', savedOrderId);
+        await supabase.from('order_colors').delete().eq('order_id', savedOrderId);
+      } else {
+        const { data: newOrder, error } = await supabase.from('cutting_orders').insert([orderPayload]).select().single();
+        if (error) throw error;
+        savedOrderId = newOrder.id;
+      }
+
+      // Save config base
+      const cfgRows = baseConfig.map(bc => {
+        const model = allModels.find(m => m.name === bc.model);
+        const size  = allSizes.find(s  => s.name === bc.size);
+        return { order_id: savedOrderId, model_id: model?.id, size_id: size?.id, pieces_per_layer: bc.pieces };
+      }).filter(r => r.model_id && r.size_id);
+      if (cfgRows.length) await supabase.from('order_config_base').insert(cfgRows);
+
+      // Save order colors
+      const colorRows = orderColors.filter(c => c.layers > 0).map(c => ({
+        order_id: savedOrderId,
+        color_id: c.colorId,
+        layers: c.layers,
+        initial_stock_kg: c.stock,
+        consumption_kg: parseFloat(((orderInfo.length * c.layers) / orderInfo.yield).toFixed(4)),
+      }));
+      if (colorRows.length) await supabase.from('order_colors').insert(colorRows);
+
+      setCurrentOrderId(savedOrderId);
+      setOrderStatus('CONFIRMED');
+      message.success('✅ Orden confirmada y guardada en Supabase');
+    } catch (err) {
+      message.error('Error al guardar: ' + err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---- SAVE ASSIGNMENTS ----
+  const handleSaveAssignments = async () => {
+    if (!currentOrderId || currentOrderId === 'new') { message.warning('Confirma la orden primero'); return; }
+    setSaving(true);
+    try {
+      // Delete existing
+      await supabase.from('order_taller').delete().eq('order_id', currentOrderId);
+      for (const a of assignments) {
+        const { data: ot } = await supabase.from('order_taller').insert([{ order_id: currentOrderId, workshop_id: a.workshopId, status: 'PENDING', sent_date: new Date().toISOString() }]).select().single();
+        const details = a.details.filter(d => d.qty > 0).map(d => {
+          const model = allModels.find(m => m.name === d.model);
+          const size  = allSizes.find(s  => s.name === d.size);
+          return { order_taller_id: ot.id, model_id: model?.id, size_id: size?.id, quantity_assigned: d.qty };
+        }).filter(r => r.model_id && r.size_id);
+        if (details.length) await supabase.from('order_taller_detalle').insert(details);
+      }
+      message.success('✅ Asignaciones a talleres guardadas');
+      fetchTracking();
+    } catch (err) {
+      message.error('Error al guardar asignaciones: ' + err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---- PRINT ----
+  const handlePrint = () => window.print();
+
+  // ---- RENDER ----
+  const renderOrderForm = () => (
+    <>
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Button icon={<ArrowLeftOutlined />} onClick={() => setCurrentOrderId(null)}>Volver a lista</Button>
+        <Space>
+          <Tag color={orderStatus === 'DRAFT' ? 'blue' : orderStatus === 'CONFIRMED' ? 'orange' : 'green'}>{orderStatus}</Tag>
+          {currentOrderId && currentOrderId !== 'new' && <Text type="secondary" style={{ fontSize: 12 }}>ID: {currentOrderId.slice(0, 12)}…</Text>}
+        </Space>
+      </div>
+      <Tabs activeKey={orderTab} onChange={setOrderTab} items={[
+        {
+          key: '1', label: '1. Configuración Base',
+          children: (
+            <Row gutter={24}>
+              <Col span={8}>
+                <Card title="Datos Generales">
+                  <Form layout="vertical">
+                    <Form.Item label="Orden #"><Input value={orderInfo.number} onChange={e => setOrderInfo({...orderInfo, number: e.target.value})} /></Form.Item>
+                    <Form.Item label="Tela">
+                      <Select
+                        placeholder="Seleccionar tela"
+                        value={orderInfo.fabricId}
+                        onChange={v => {
+                          const selectedFabric = allFabrics.find(f => f.id === v);
+                          setOrderInfo({
+                            ...orderInfo, 
+                            fabricId: v,
+                            yield: selectedFabric ? selectedFabric.yield_m_kg : 3.5
+                          });
+                        }}
+                        style={{ width: '100%' }}
+                        allowClear
+                      >
+                        {allFabrics.filter(f => f.is_active !== false).map(f => (
+                          <Select.Option key={f.id} value={f.id}>{f.name}</Select.Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                    <Form.Item label="Modelos a Incluir">
+                      <Select mode="multiple" placeholder="Seleccionar modelos" value={selectedModels} onChange={setSelectedModels} style={{ width: '100%' }}>
+                        {allModels.filter(m => m.is_active !== false).map(m => (
+                          <Select.Option key={m.id} value={m.id}>{m.name}</Select.Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                    <Form.Item label="Rendimiento (m/kg)"><InputNumber style={{width:'100%'}} disabled value={orderInfo.yield} onChange={v => setOrderInfo({...orderInfo, yield: v})} /></Form.Item>
+                    <Form.Item label="Largo Trazo (m)"><InputNumber style={{width:'100%'}} value={orderInfo.length} onChange={v => setOrderInfo({...orderInfo, length: v})} /></Form.Item>
+                    <Form.Item label="Cortador Responsable"><Input value={orderInfo.cutBy} onChange={e => setOrderInfo({...orderInfo, cutBy: e.target.value})} placeholder="Nombre del cortador" /></Form.Item>
+                  </Form>
+                </Card>
+              </Col>
+              <Col span={16}>
+                <Card title="Piezas por Capa (Estándar)">
+                  <Table
+                    dataSource={baseConfig}
+                    pagination={false}
+                    size="small"
+                    columns={[
+                      { title: 'Modelo', dataIndex: 'model' },
+                      { title: 'Talla',  dataIndex: 'size' },
+                      { title: 'Piezas/Capa', render: (_, r, i) => (
+                        <InputNumber min={0} value={r.pieces} onChange={v => {
+                          const next = [...baseConfig]; next[i].pieces = v; setBaseConfig(next);
+                        }} />
+                      )},
+                    ]}
+                  />
+                </Card>
+              </Col>
+            </Row>
+          )
+        },
+        {
+          key: '2', label: '2. Colores y Capas',
+          children: (
+            <>
+              <Table
+                dataSource={orderColors}
+                pagination={{ pageSize: 7 }}
+                size="middle"
+                expandable={{
+                  expandedRowRender: (record, idx) => (
+                    <Table
+                      dataSource={record.detail}
+                      pagination={false}
+                      size="small"
+                      columns={[
+                        { title: 'Modelo', dataIndex: 'model' },
+                        { title: 'Talla',  dataIndex: 'size' },
+                        { title: 'Piezas/Capa', render: (_, r, ri) => (
+                          <InputNumber value={r.pieces} onChange={v => {
+                            const next = [...orderColors];
+                            const realIdx = orderColors.findIndex(oc => oc.key === record.key);
+                            next[realIdx].detail[ri].pieces = v;
+                            setOrderColors(next);
+                          }} />
+                        )},
+                      ]}
+                    />
+                  )
+                }}
+                columns={[
+                  { title: 'Color', dataIndex: 'name', sorter: (a, b) => a.name.localeCompare(b.name) },
+                  { title: 'Stock Inicial (kg)', dataIndex: 'stock' },
+                  { title: 'Capas', render: (_, r) => (
+                    <InputNumber value={r.layers} min={0} onChange={v => {
+                      const next = [...orderColors];
+                      const i = orderColors.findIndex(oc => oc.key === r.key);
+                      next[i].layers = v;
+                      setOrderColors(next);
+                    }} />
+                  )},
+                  { title: 'Consumo (kg)', render: (_, r) => (
+                    <Text strong>{((orderInfo.length * (r.layers || 0)) / orderInfo.yield).toFixed(2)}</Text>
+                  )},
+                  { title: 'Balance Stock', render: (_, r) => {
+                    const cons = (orderInfo.length * (r.layers || 0)) / orderInfo.yield;
+                    const rem  = r.stock - cons;
+                    return <Tag color={rem < 0 ? 'red' : 'green'}>{rem.toFixed(2)} kg</Tag>;
+                  }},
+                ]}
+              />
+              {orderStatus === 'DRAFT' && (
+                <div style={{ marginTop: 16, textAlign: 'right' }}>
+                  <Button type="primary" size="large" icon={<ScissorOutlined />} loading={saving} onClick={handleConfirm}>
+                    CONFIRMAR Y GUARDAR ORDEN
+                  </Button>
+                </div>
+              )}
+            </>
+          )
+        },
+        {
+          key: '3', label: '3. Asignación a Talleres',
+          disabled: orderStatus === 'DRAFT',
+          children: (
+            <Space direction="vertical" style={{ width: '100%' }}>
+              <Select placeholder="Agregar taller" style={{ width: 400 }} onChange={val => {
+                if (assignments.find(a => a.workshopId === val)) { message.warning('Taller ya agregado'); return; }
+                const t = allWorkshops.find(w => w.id === val);
+                const details = Object.entries(totalCutPerCombo).map(([k]) => ({ key: k, model: k.split('-')[0], size: k.split('-')[1], qty: 0 }));
+                setAssignments([...assignments, { workshopId: val, name: t.name, details }]);
+              }}>
+                {allWorkshops.filter(w => w.is_enabled).map(w => (
+                  <Select.Option key={w.id} value={w.id}>{w.name}</Select.Option>
+                ))}
+              </Select>
+              {assignments.map((a, ai) => (
+                <Card key={a.workshopId} title={a.name} size="small"
+                  extra={<Button type="link" danger onClick={() => setAssignments(assignments.filter((_, idx) => idx !== ai))}>Eliminar</Button>}
+                >
+                  <Table
+                    dataSource={a.details}
+                    pagination={false}
+                    size="small"
+                    columns={[
+                      { title: 'Modelo', dataIndex: 'model' },
+                      { title: 'Talla',  dataIndex: 'size' },
+                      { title: 'Total Cortado', render: (_, r) => <Badge count={totalCutPerCombo[`${r.model}-${r.size}`]} color="blue" /> },
+                      { title: 'Cantidad a Enviar', render: (_, r, ri) => (
+                        <InputNumber min={0} value={r.qty} onChange={v => {
+                          const next = [...assignments];
+                          const combo = `${r.model}-${r.size}`;
+                          if ((v + (assignedPerCombo[combo] || 0) - (r.qty || 0)) > (totalCutPerCombo[combo] || 0)) {
+                            message.error('Supera el total cortado'); return;
+                          }
+                          next[ai].details[ri].qty = v;
+                          setAssignments(next);
+                        }} />
+                      )},
+                      { title: 'Progreso', render: (_, r) => (
+                        <Progress
+                          percent={Math.round(((assignedPerCombo[`${r.model}-${r.size}`] || 0) / (totalCutPerCombo[`${r.model}-${r.size}`] || 1)) * 100)}
+                          size="small"
+                          strokeColor="#00b96b"
+                        />
+                      )},
+                    ]}
+                  />
+                </Card>
+              ))}
+              {assignments.length > 0 && (
+                <div style={{ textAlign: 'right' }}>
+                  <Button type="primary" loading={saving} icon={<TruckOutlined />} onClick={handleSaveAssignments}>
+                    Guardar Asignaciones
+                  </Button>
+                </div>
+              )}
+            </Space>
+          )
+        },
+      ]} />
+    </>
+  );
+
+  const renderTracking = () => (
+    <div style={{ height: '100%', overflowY: 'auto' }}>
+      <div style={{ marginBottom: 24 }}>
+        <Title level={3} style={{ margin: 0 }}>Seguimiento de Talleres</Title>
+        <Text type="secondary">Monitorea el estado y las fechas de las órdenes enviadas a talleres.</Text>
+      </div>
+      <Card style={{ borderRadius: 16 }}>
+        <Table dataSource={trackingOrders} pagination={{pageSize: 10}} columns={[
+          { title: 'Orden Nº', dataIndex: ['cutting_orders', 'order_number'], render: (v) => <strong>{v}</strong> },
+          { title: 'Taller', dataIndex: ['workshops', 'name'] },
+          { title: 'Fecha Envío', dataIndex: 'sent_date', render: (v) => v ? new Date(v).toLocaleDateString() : '-' },
+          { title: 'Fecha Esperada', dataIndex: 'expected_return_date', render: (v) => v ? new Date(v).toLocaleDateString() : '-' },
+          { title: 'Estado', dataIndex: 'status', render: (v) => {
+            const colors = { PENDING: 'orange', SENT: 'blue', RECEIVED: 'green' };
+            const labels = { PENDING: 'Pendiente', SENT: 'Enviado', RECEIVED: 'Recibido' };
+            return <Tag color={colors[v] || 'default'}>{labels[v] || v}</Tag>;
+          }},
+          { title: 'Observaciones', dataIndex: 'notes', render: (v) => v ? <span style={{color: '#666', fontSize: '0.8rem'}}>{v.substring(0,30)}...</span> : <span style={{color: '#ccc'}}>-</span> },
+          { title: 'Acciones', render: (_, r) => <Button type="link" onClick={() => { setCurrentTrack(r); setIsTrackModalOpen(true); }}>Gestionar</Button> }
+        ]} />
+      </Card>
+
+      <Modal 
+        title={`Gestionar Asignación - Orden ${currentTrack?.cutting_orders?.order_number}`} 
+        open={isTrackModalOpen} 
+        onOk={async () => {
+          if (!currentTrack) return;
+          const { error } = await supabase.from('order_taller').update({
+            status: currentTrack.status,
+            expected_return_date: currentTrack.expected_return_date,
+            received_date: currentTrack.received_date,
+            notes: currentTrack.notes
+          }).eq('id', currentTrack.id);
+          if (error) return message.error('Error: ' + error.message);
+          message.success('Seguimiento actualizado');
+          setIsTrackModalOpen(false);
+          fetchTracking();
+        }} 
+        onCancel={() => setIsTrackModalOpen(false)}
+      >
+        {currentTrack && (
+          <Form layout="vertical">
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item label="Estado actual">
+                  <Select value={currentTrack.status} onChange={v => setCurrentTrack({...currentTrack, status: v})}>
+                    <Select.Option value="PENDING">Pendiente de Envío</Select.Option>
+                    <Select.Option value="SENT">Enviado al Taller</Select.Option>
+                    <Select.Option value="RECEIVED">Recibido (Terminado)</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="Fecha Esperada">
+                  <Input type="date" value={currentTrack.expected_return_date ? currentTrack.expected_return_date.split('T')[0] : ''} onChange={e => setCurrentTrack({...currentTrack, expected_return_date: e.target.value})} />
+                </Form.Item>
+              </Col>
+            </Row>
+            {currentTrack.status === 'RECEIVED' && (
+              <Form.Item label="Fecha de Recepción">
+                <Input type="date" value={currentTrack.received_date ? currentTrack.received_date.split('T')[0] : ''} onChange={e => setCurrentTrack({...currentTrack, received_date: e.target.value})} />
+              </Form.Item>
+            )}
+            <Form.Item label="Observaciones (Novedades)">
+              <Input.TextArea rows={4} value={currentTrack.notes || ''} onChange={e => setCurrentTrack({...currentTrack, notes: e.target.value})} placeholder="Escribe aquí cualquier observación del taller, demoras, daños, etc." />
+            </Form.Item>
+          </Form>
+        )}
+      </Modal>
+    </div>
+  );
+
+  const renderContent = () => {
+    if (mainNav === 'masters')   return <MastersManager />;
+    if (mainNav === 'dash')      return <Dashboard />;
+    if (mainNav === 'inventory') return <InventoryManager />;
+    if (mainNav === 'tracking')  return renderTracking();
+    if (mainNav === 'orders') {
+      if (!currentOrderId) return <OrdersList onNewOrder={startNewOrder} onOpenOrder={openOrder} />;
+      if (saving && currentOrderId !== 'new') return <div style={{ textAlign: 'center', padding: 80 }}><Spin size="large" tip="Cargando orden…" /></div>;
+      return renderOrderForm();
+    }
+  };
+
+  return (
+    <ConfigProvider theme={{
+      token: { colorPrimary: '#00b96b', borderRadius: 12, fontFamily: "'Outfit', sans-serif" },
+      components: {
+        Layout:  { headerBg: '#ffffff', bodyBg: '#f8fafc', siderBg: '#1e293b' },
+        Card:    { borderRadiusLG: 20 },
+      }
+    }}>
+      <Layout style={{ minHeight: '100vh' }}>
+        <Sider collapsible theme="dark">
+          <div style={{ height: 32, margin: 16, color: 'white', fontWeight: 'bold', fontSize: '1.2rem', textAlign: 'center' }}>BREINER</div>
+          <Menu
+            theme="dark"
+            selectedKeys={[mainNav]}
+            mode="inline"
+            onClick={({ key }) => { setMainNav(key); if (key === 'orders') setCurrentOrderId(null); }}
+            items={[
+              { key: 'dash',      icon: <DashboardOutlined />, label: 'Dashboard' },
+              { key: 'orders',    icon: <ScissorOutlined />,   label: 'Órdenes de Corte' },
+              { key: 'inventory', icon: <BarChartOutlined />,   label: 'Inventario' },
+              { key: 'masters',   icon: <DatabaseOutlined />,  label: 'Maestros' },
+              { key: 'tracking',  icon: <TruckOutlined />,     label: 'Seguimiento' },
+            ]}
+          />
+        </Sider>
+        <Layout>
+          <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 2px 8px #f0f1f2' }}>
+            <Breadcrumb items={[
+              { title: 'Sistema de Gestión' },
+              { title: mainNav === 'masters' ? 'Maestros' : mainNav === 'dash' ? 'Dashboard' : mainNav === 'inventory' ? 'Inventario' : 'Órdenes' },
+              ...(mainNav === 'orders' && currentOrderId ? [{ title: currentOrderId === 'new' ? 'Nueva Orden' : orderInfo.number }] : []),
+            ]} />
+            <Space>
+              {mainNav === 'orders' && currentOrderId && (
+                <Badge status={orderStatus === 'DRAFT' ? 'processing' : 'success'} text={
+                  <Tag color={orderStatus === 'DRAFT' ? 'blue' : orderStatus === 'CONFIRMED' ? 'orange' : 'green'}>{orderStatus}</Tag>
+                } />
+              )}
+              <Button icon={<PrinterOutlined />} onClick={handlePrint}>Imprimir</Button>
+            </Space>
+          </Header>
+          <Content style={{ margin: '24px 16px', padding: 24, background: '#fff', borderRadius: 8 }}>
+            {renderContent()}
+          </Content>
+        </Layout>
+      </Layout>
+    </ConfigProvider>
+  );
+}
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
 </html>

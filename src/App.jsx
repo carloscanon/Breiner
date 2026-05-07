@@ -42,6 +42,23 @@ export default function App() {
   const [allColors, setAllColors]       = useState([]);
   const [allWorkshops, setAllWorkshops] = useState([]);
 
+  // Tracking State
+  const [trackingOrders, setTrackingOrders] = useState([]);
+  const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
+  const [currentTrack, setCurrentTrack] = useState(null);
+
+  const fetchTracking = async () => {
+    const { data, error } = await supabase
+      .from('order_taller')
+      .select(`
+        id, status, sent_date, expected_return_date, received_date, notes,
+        cutting_orders ( order_number, date ),
+        workshops ( name )
+      `)
+      .order('created_at', { ascending: false });
+    if (!error) setTrackingOrders(data || []);
+  };
+
   useEffect(() => {
     const fetchMasters = async () => {
       const [{ data: models }, { data: sizes }, { data: colors }, { data: workshops }, { data: fabrics }] = await Promise.all([
@@ -56,6 +73,7 @@ export default function App() {
       setAllColors(colors || []);
       setAllWorkshops(workshops || []);
       setAllFabrics(fabrics || []);
+      fetchTracking();
     };
     fetchMasters();
   }, []);
@@ -246,7 +264,7 @@ export default function App() {
       // Delete existing
       await supabase.from('order_taller').delete().eq('order_id', currentOrderId);
       for (const a of assignments) {
-        const { data: ot } = await supabase.from('order_taller').insert([{ order_id: currentOrderId, workshop_id: a.workshopId, status: 'SENT' }]).select().single();
+        const { data: ot } = await supabase.from('order_taller').insert([{ order_id: currentOrderId, workshop_id: a.workshopId, status: 'PENDING', sent_date: new Date().toISOString() }]).select().single();
         const details = a.details.filter(d => d.qty > 0).map(d => {
           const model = allModels.find(m => m.name === d.model);
           const size  = allSizes.find(s  => s.name === d.size);
@@ -255,6 +273,7 @@ export default function App() {
         if (details.length) await supabase.from('order_taller_detalle').insert(details);
       }
       message.success('✅ Asignaciones a talleres guardadas');
+      fetchTracking();
     } catch (err) {
       message.error('Error al guardar asignaciones: ' + err.message);
     } finally {
@@ -461,10 +480,83 @@ export default function App() {
     </>
   );
 
+  const renderTracking = () => (
+    <div style={{ height: '100%', overflowY: 'auto' }}>
+      <div style={{ marginBottom: 24 }}>
+        <Title level={3} style={{ margin: 0 }}>Seguimiento de Talleres</Title>
+        <Text type="secondary">Monitorea el estado y las fechas de las órdenes enviadas a talleres.</Text>
+      </div>
+      <Card style={{ borderRadius: 16 }}>
+        <Table dataSource={trackingOrders} pagination={{pageSize: 10}} columns={[
+          { title: 'Orden Nº', dataIndex: ['cutting_orders', 'order_number'], render: (v) => <strong>{v}</strong> },
+          { title: 'Taller', dataIndex: ['workshops', 'name'] },
+          { title: 'Fecha Envío', dataIndex: 'sent_date', render: (v) => v ? new Date(v).toLocaleDateString() : '-' },
+          { title: 'Fecha Esperada', dataIndex: 'expected_return_date', render: (v) => v ? new Date(v).toLocaleDateString() : '-' },
+          { title: 'Estado', dataIndex: 'status', render: (v) => {
+            const colors = { PENDING: 'orange', SENT: 'blue', RECEIVED: 'green' };
+            const labels = { PENDING: 'Pendiente', SENT: 'Enviado', RECEIVED: 'Recibido' };
+            return <Tag color={colors[v] || 'default'}>{labels[v] || v}</Tag>;
+          }},
+          { title: 'Observaciones', dataIndex: 'notes', render: (v) => v ? <span style={{color: '#666', fontSize: '0.8rem'}}>{v.substring(0,30)}...</span> : <span style={{color: '#ccc'}}>-</span> },
+          { title: 'Acciones', render: (_, r) => <Button type="link" onClick={() => { setCurrentTrack(r); setIsTrackModalOpen(true); }}>Gestionar</Button> }
+        ]} />
+      </Card>
+
+      <Modal 
+        title={`Gestionar Asignación - Orden ${currentTrack?.cutting_orders?.order_number}`} 
+        open={isTrackModalOpen} 
+        onOk={async () => {
+          if (!currentTrack) return;
+          const { error } = await supabase.from('order_taller').update({
+            status: currentTrack.status,
+            expected_return_date: currentTrack.expected_return_date,
+            received_date: currentTrack.received_date,
+            notes: currentTrack.notes
+          }).eq('id', currentTrack.id);
+          if (error) return message.error('Error: ' + error.message);
+          message.success('Seguimiento actualizado');
+          setIsTrackModalOpen(false);
+          fetchTracking();
+        }} 
+        onCancel={() => setIsTrackModalOpen(false)}
+      >
+        {currentTrack && (
+          <Form layout="vertical">
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item label="Estado actual">
+                  <Select value={currentTrack.status} onChange={v => setCurrentTrack({...currentTrack, status: v})}>
+                    <Select.Option value="PENDING">Pendiente de Envío</Select.Option>
+                    <Select.Option value="SENT">Enviado al Taller</Select.Option>
+                    <Select.Option value="RECEIVED">Recibido (Terminado)</Select.Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="Fecha Esperada">
+                  <Input type="date" value={currentTrack.expected_return_date ? currentTrack.expected_return_date.split('T')[0] : ''} onChange={e => setCurrentTrack({...currentTrack, expected_return_date: e.target.value})} />
+                </Form.Item>
+              </Col>
+            </Row>
+            {currentTrack.status === 'RECEIVED' && (
+              <Form.Item label="Fecha de Recepción">
+                <Input type="date" value={currentTrack.received_date ? currentTrack.received_date.split('T')[0] : ''} onChange={e => setCurrentTrack({...currentTrack, received_date: e.target.value})} />
+              </Form.Item>
+            )}
+            <Form.Item label="Observaciones (Novedades)">
+              <Input.TextArea rows={4} value={currentTrack.notes || ''} onChange={e => setCurrentTrack({...currentTrack, notes: e.target.value})} placeholder="Escribe aquí cualquier observación del taller, demoras, daños, etc." />
+            </Form.Item>
+          </Form>
+        )}
+      </Modal>
+    </div>
+  );
+
   const renderContent = () => {
     if (mainNav === 'masters')   return <MastersManager />;
     if (mainNav === 'dash')      return <Dashboard />;
     if (mainNav === 'inventory') return <InventoryManager />;
+    if (mainNav === 'tracking')  return renderTracking();
     if (mainNav === 'orders') {
       if (!currentOrderId) return <OrdersList onNewOrder={startNewOrder} onOpenOrder={openOrder} />;
       if (saving && currentOrderId !== 'new') return <div style={{ textAlign: 'center', padding: 80 }}><Spin size="large" tip="Cargando orden…" /></div>;
@@ -493,6 +585,7 @@ export default function App() {
               { key: 'orders',    icon: <ScissorOutlined />,   label: 'Órdenes de Corte' },
               { key: 'inventory', icon: <BarChartOutlined />,   label: 'Inventario' },
               { key: 'masters',   icon: <DatabaseOutlined />,  label: 'Maestros' },
+              { key: 'tracking',  icon: <TruckOutlined />,     label: 'Seguimiento' },
             ]}
           />
         </Sider>
